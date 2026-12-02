@@ -1,0 +1,93 @@
+[
+  {
+    "id": "opp-sih-junior",
+    "category": "Hackathon",
+    "title": "Smart India Hackathon (SIH) — Student Innovation Track",
+    "organizer": "Ministry of Education Innovation Cell & AICTE",
+    "eligibility": "Indian School (Class 6–12 via Junior/ATL) & College Students",
+    "stages": ["class10", "college"],
+    "deadline": "2027-01-20",
+    "matchScore": 95,
+    "sourceUrl": "https://www.sih.gov.in/",
+    "summary": "India's flagship national hackathon where student teams build practical software or hardware solutions for real ministry and civic challenges.",
+    "whyThis": "Matches your problem-solving focus and lets you build a verified national-level portfolio project with classmates."
+  },
+  {
+    "id": "opp-inspire-manak",
+    "category": "Scholarship",
+    "title": "INSPIRE Awards — MANAK (Science & Tech Innovation Grant)",
+    "organizer": "Department of Science & Technology (DST), Govt. of India",
+    "eligibility": "Indian students aged 10–17 (Classes 6–12) with original science/tech ideas",
+    "stages": ["class10"],
+    "deadline": "2026-12-28",
+    "matchScore": 93,
+    "sourceUrl": "https://www.inspireawards-dst.gov.in/",
+    "summary": "Provides ₹10,000 prototype grant and mentorship at district, state, and national exhibitions for innovative student ideas.",
+    "whyThis": "Ideal for Class 10 students interested in Biology, HealthTech, or Engineering prototypes without needing expensive gear."
+  },
+  {
+    "id": "opp-nsp-scholarship",
+    "category": "Scholarship",
+    "title": "National Scholarship Portal (NSP) — Pre/Post-Matric & Merit Schemes",
+    "organizer": "Government of India (MyScheme / NSP)",
+    "eligibility": "School (Class 10/11/12) & College students across India (merit & income criteria vary by scheme)",
+    "stages": ["class10", "college"],
+    "deadline": "2027-01-10",
+    "matchScore": 89,
+    "sourceUrl": "https://scholarships.gov.in/",
+    "summary": "Central portal for Central Sector, State, and AICTE/UGC scholarships supporting school continuation, college fees, and books.",
+    "whyThis": "Reduces financial barriers as you transition into Class 11–12 or higher studies."
+  },
+  {
+    "id": "opp-iitm-bs-workshop",
+    "category": "Workshop",
+    "title": "NPTEL / IIT Madras Free Python & Computational Thinking Bootcamp",
+    "organizer": "NPTEL & SWAYAM (IIT Madras)",
+    "eligibility": "Open to Class 10–12 & College students across India (Free online)",
+    "stages": ["class10", "college"],
+    "deadline": "2027-01-25",
+    "matchScore": 91,
+    "sourceUrl": "https://swayam.gov.in/",
+    "summary": "Self-paced IIT-taught online course covering foundational programming, data literacy, and scientific applications.",
+    "whyThis": "Builds recognized IIT/SWAYAM learning credentials alongside your school or college timetable."
+  },
+  {
+    "id": "opp-gsoc-prep",
+    "category": "Internship",
+    "title": "Google Summer of Code (GSoC) & Open Source Contributor Prep",
+    "organizer": "Google Open Source",
+    "eligibility": "College students & beginners aged 18+ contributing to open-source projects",
+    "stages": ["college"],
+    "deadline": "2027-03-18",
+    "matchScore": 94,
+    "sourceUrl": "https://summerofcode.withgoogle.com/",
+    "summary": "Global paid remote open-source mentorship program where students work with real engineering orgs (including BioPython & HealthTech orgs).",
+    "whyThis": "Top remote internship credential for college builders aiming at global tech or bioinformatics roles."
+  },
+  {
+    "id": "opp-internshala-summer",
+    "category": "Internship",
+    "title": "AICTE & Internshala Verified Student Virtual Internships",
+    "organizer": "AICTE Internship Portal / Internshala",
+    "eligibility": "Indian College students (1st–4th year) & Diploma learners",
+    "stages": ["college"],
+    "deadline": "2027-02-05",
+    "matchScore": 90,
+    "sourceUrl": "https://internship.aicte-india.org/",
+    "summary": "Curated beginner-friendly virtual and hybrid internships in Python, Web Dev, Bio/Data Analytics, and UI/UX.",
+    "whyThis": "Gives you real industry exposure and stipend-backed experience before graduation."
+  },
+  {
+    "id": "opp-vigyan-yatra",
+    "category": "Workshop",
+    "title": "IISER / Vigyan Jyoti STEM & Life Sciences Outreach Workshop",
+    "organizer": "DST Vigyan Jyoti & IISER Outreach",
+    "eligibility": "High school students (Class 10–12) curious about STEM & Biology research",
+    "stages": ["class10"],
+    "deadline": "2027-02-12",
+    "matchScore": 88,
+    "sourceUrl": "https://dst.gov.in/vigyan-jyoti",
+    "summary": "Mentorship sessions, lab demos, and career interactions with Indian scientists across IISERs and IITs.",
+    "whyThis": "Connects Class 10–12 students directly with real researchers to explore interdisciplinary science paths."
+  }
+]
