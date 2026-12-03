@@ -44,6 +44,10 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`CareerOS server listening on http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`CareerOS server listening on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
