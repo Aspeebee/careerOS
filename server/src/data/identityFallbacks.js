@@ -5,11 +5,21 @@ export function getFallbackResumeAnalysis(profile, fileName = '', pastedText = '
   const hasFile = Boolean(fileName);
   const wordCount = (pastedText || '').trim().split(/\s+/).filter(Boolean).length;
 
+  const topSkills = Array.isArray(profile?.skills)
+    ? profile.skills
+        .slice(0, 3)
+        .map((s) => s.name)
+        .join(', ')
+    : 'Python & problem solving';
+
   return {
     overallScore: hasFile || wordCount > 40 ? 74 : 64,
     headlineSuggestion: isCollege
       ? `${name} | Aspiring ${pathTitle} • Python, Projects & Problem Solving`
       : `${name} | Class 10 STEM Explorer • Passionate about ${pathTitle}`,
+    linkedinAboutSuggestion: isCollege
+      ? `I am an undergraduate builder focused on ${pathTitle}, sharpening hands-on skills across ${topSkills}. Outside coursework, I enjoy turning ideas into documented prototypes and collaborating in student hackathons while seeking impactful internship opportunities.`
+      : `I am ${name}, a Class 10 student curious about ${pathTitle} and building practical projects step by step (${topSkills}). I love connecting school concepts with real-world problem solving through free learning resources, science competitions, and open-source mini-builds.`,
     strengths: [
       hasFile
         ? `Uploaded "${fileName}" cleanly in a readable format for review.`

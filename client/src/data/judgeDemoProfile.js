@@ -182,9 +182,30 @@ export const JUDGE_DEMO_PROFILE = {
       sourceUrl: 'https://www.inspireawards-dst.gov.in/',
     },
   ],
+  applications: [
+    {
+      id: 'app-inspire-26',
+      company: 'DST Govt. of India',
+      role: 'INSPIRE MANAK Innovation Fellow',
+      status: 'saved',
+      deadline: '2026-12-28',
+      notes: 'Draft 1-paragraph DNA Explorer project idea note before submission.',
+    },
+    {
+      id: 'app-atl-27',
+      company: 'Atal Innovation Mission',
+      role: 'ATL Marathon HealthTech Team Entry',
+      status: 'applied',
+      deadline: '2027-01-20',
+      notes: 'Submitted school team synopsis with mentor teacher sign-off.',
+    },
+  ],
+  portfolioChecklistChecked: {},
   resumeReview: {
     overallScore: 78,
     headlineSuggestion: 'Ananya | Class 10 STEM Explorer • Biology + Python for HealthTech',
+    linkedinAboutSuggestion:
+      'I am Ananya, a Class 10 student in Hyderabad combining NCERT Biology with Python coding to build practical healthcare projects. I recently shipped a DNA GC-content explorer on GitHub and am preparing an entry for the INSPIRE Awards — MANAK grant.',
     strengths: [
       'Rare combination of NCERT Biology strength and hands-on Python scripting.',
       'Published an early DNA GC-content project on GitHub right after Class 10.',

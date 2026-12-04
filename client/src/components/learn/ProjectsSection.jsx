@@ -26,9 +26,9 @@ export default function ProjectsSection({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             3 Build Projects Matched to Your Level
-          </h3>
+          </h2>
           <p className="text-xs text-slate-600 dark:text-slate-300">
             {projectsData?.whyThisExplanation ||
               'Hands-on builds with step plans and ready-to-use GitHub README outlines.'}
@@ -37,7 +37,7 @@ export default function ProjectsSection({
         <button
           type="button"
           onClick={onRefreshProjects}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
         >
           <Sparkles className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
           Refresh Projects
@@ -45,7 +45,11 @@ export default function ProjectsSection({
       </div>
 
       {loadingProjects ? (
-        <div className="grid animate-pulse gap-5 lg:grid-cols-3">
+        <div
+          role="status"
+          aria-label="Loading matched build projects"
+          className="grid animate-pulse gap-5 lg:grid-cols-3"
+        >
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-80 rounded-2xl bg-slate-200 dark:bg-slate-800" />
           ))}
@@ -69,9 +73,9 @@ export default function ProjectsSection({
                     </span>
                   </div>
 
-                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     {proj.title}
-                  </h4>
+                  </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{proj.summary}</p>
 
                   <div className="flex flex-wrap gap-1.5">
@@ -102,7 +106,7 @@ export default function ProjectsSection({
                     type="button"
                     aria-expanded={isWhyOpen}
                     onClick={() => onToggleWhy(proj.id)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300"
+                    className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300"
                   >
                     <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     Why this?
@@ -117,7 +121,7 @@ export default function ProjectsSection({
                     type="button"
                     aria-expanded={isReadmeOpen}
                     onClick={() => onToggleReadme(proj.id)}
-                    className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <FileCode2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
@@ -139,7 +143,7 @@ export default function ProjectsSection({
                         <button
                           type="button"
                           onClick={() => onCopyReadme(proj)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                          className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white"
                         >
                           {copiedId === proj.id ? (
                             <>
@@ -154,7 +158,7 @@ export default function ProjectsSection({
                         <button
                           type="button"
                           onClick={() => onDownloadReadme(proj)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-white"
+                          className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-white"
                         >
                           <Download className="h-3 w-3" aria-hidden="true" /> Download .md
                         </button>

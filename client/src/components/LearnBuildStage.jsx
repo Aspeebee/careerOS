@@ -131,7 +131,7 @@ export default function LearnBuildStage({ profile, onUpdateProfile, onAgentStatu
         <button
           type="button"
           onClick={onGoDiscover}
-          className="mt-5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="mt-5 min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
         >
           Go to Discover
         </button>

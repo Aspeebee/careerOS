@@ -15,10 +15,10 @@ export default function MockInterviewSection({
     <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
             <MessageCircle className="h-5 w-5 text-indigo-600" aria-hidden="true" />
             5-Question Mock Interview Practice
-          </h3>
+          </h2>
           <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
             {interviewData?.interviewContext ||
               `Practice speaking or typing answers tailored to ${
@@ -30,16 +30,31 @@ export default function MockInterviewSection({
           type="button"
           disabled={loadingInterview}
           onClick={onStartInterview}
-          className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
         >
           {interviewData ? 'Restart 5-Q Interview' : 'Start 5-Question Mock Interview'}
         </button>
       </div>
 
       {loadingInterview && !interviewData && (
-        <div className="mt-4 animate-pulse space-y-3">
+        <div
+          role="status"
+          aria-label="Generating mock interview questions"
+          className="mt-4 animate-pulse space-y-3"
+        >
           <div className="h-20 rounded-2xl bg-slate-100 dark:bg-slate-800" />
           <div className="h-20 rounded-2xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+      )}
+
+      {loadingInterview && interviewData && (
+        <div
+          role="status"
+          aria-label="Scoring mock interview answers"
+          className="mt-4 animate-pulse space-y-2 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-900 dark:bg-indigo-950/20"
+        >
+          <div className="h-4 w-48 rounded bg-slate-200 dark:bg-slate-700" />
+          <div className="h-12 w-full rounded-xl bg-slate-200 dark:bg-slate-800" />
         </div>
       )}
 
@@ -89,7 +104,7 @@ export default function MockInterviewSection({
               loadingInterview || interviewData.questions.some((q) => !(answers[q.id] || '').trim())
             }
             onClick={onSubmitInterview}
-            className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="min-h-[44px] w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
           >
             {loadingInterview
               ? 'Scoring Your Answers...'
@@ -100,7 +115,7 @@ export default function MockInterviewSection({
 
       {evalResult && (
         <div className="mt-5 space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-emerald-600 p-5 text-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-700 to-emerald-700 p-5 text-white">
             <div>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold">
                 <Award className="h-3.5 w-3.5" aria-hidden="true" /> {evalResult.readinessBadge}

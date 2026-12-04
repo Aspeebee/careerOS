@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Compass, HelpCircle, Sparkles } from 'lucide-react';
 import { postJson } from '../utils/api';
+import ApplicationRemindersCard from './dashboard/ApplicationRemindersCard';
 import HumanControlSuggestion from './dashboard/HumanControlSuggestion';
 import JourneyTracker from './dashboard/JourneyTracker';
+import WeeklyCheckInCard from './dashboard/WeeklyCheckInCard';
 import WeeklyPlanSection from './dashboard/WeeklyPlanSection';
 
 export default function DashboardStage({ profile, onUpdateProfile, onAgentStatus, onNavigateTab }) {
@@ -86,7 +88,7 @@ export default function DashboardStage({ profile, onUpdateProfile, onAgentStatus
         <button
           type="button"
           onClick={() => onNavigateTab('discover')}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
         >
           Start Discovery
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -138,7 +140,7 @@ export default function DashboardStage({ profile, onUpdateProfile, onAgentStatus
 
   if (loading && !weeklyPlan) {
     return (
-      <div className="animate-pulse space-y-4">
+      <div role="status" aria-label="Loading dashboard plan" className="animate-pulse space-y-4">
         <div className="h-36 rounded-3xl bg-slate-200 dark:bg-slate-800" />
         <div className="h-64 rounded-3xl bg-slate-200 dark:bg-slate-800" />
       </div>
@@ -206,6 +208,16 @@ export default function DashboardStage({ profile, onUpdateProfile, onAgentStatus
         </div>
       )}
 
+      {loading && weeklyPlan && (
+        <div
+          role="status"
+          aria-label="Adapting weekly action plan"
+          className="animate-pulse rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 dark:border-indigo-900/50 dark:bg-indigo-950/30"
+        >
+          <div className="h-3.5 w-2/3 rounded bg-indigo-200 dark:bg-indigo-800" />
+        </div>
+      )}
+
       <JourneyTracker
         profile={profile}
         journeyStages={journeyStages}
@@ -229,19 +241,19 @@ export default function DashboardStage({ profile, onUpdateProfile, onAgentStatus
             <button
               type="button"
               onClick={() => onNavigateTab(nextBest.ctaTab || 'roadmap')}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-indigo-700 shadow-xs hover:bg-indigo-50"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-indigo-700 shadow-xs hover:bg-indigo-50"
             >
               {nextBest.ctaLabel || 'Take Action'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="mt-4">
+          <div className="mt-3">
             <button
               type="button"
               aria-expanded={Boolean(whyOpen.nextBest)}
               onClick={() => setWhyOpen((p) => ({ ...p, nextBest: !p.nextBest }))}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-100 hover:text-white"
+              className="inline-flex min-h-[44px] items-center gap-1 px-1 text-xs font-semibold text-indigo-100 hover:text-white"
             >
               <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
               Why this?
@@ -267,6 +279,8 @@ export default function DashboardStage({ profile, onUpdateProfile, onAgentStatus
         onToggleTask={toggleTask}
       />
 
+      <ApplicationRemindersCard profile={profile} onNavigateTab={onNavigateTab} />
+
       <div className="grid gap-5 md:grid-cols-2">
         <HumanControlSuggestion
           suggestion={suggestion}
@@ -284,34 +298,12 @@ export default function DashboardStage({ profile, onUpdateProfile, onAgentStatus
           onAction={handleSuggestionAction}
         />
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <label
-            htmlFor="weekly-checkin-note"
-            className="block text-base font-bold text-slate-900 dark:text-white"
-          >
-            Weekly Check-in
-          </label>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-            Tell the AI Career Agent what you finished or found tricky this week. It will adapt next
-            week’s plan!
-          </p>
-          <textarea
-            id="weekly-checkin-note"
-            rows={3}
-            value={checkInNote}
-            onChange={(e) => setCheckInNote(e.target.value)}
-            placeholder="e.g., Finished Python loops, got stuck on Git, want an easier project next week..."
-            className="mt-3 w-full rounded-2xl border border-slate-300 bg-white p-3 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-          <button
-            type="button"
-            disabled={loading || !checkInNote.trim()}
-            onClick={() => generateOrAdaptPlan(checkInNote)}
-            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {loading ? 'Adapting Next Week...' : 'Submit Check-in & Adapt Next Week'}
-          </button>
-        </div>
+        <WeeklyCheckInCard
+          checkInNote={checkInNote}
+          loading={loading}
+          onChangeNote={setCheckInNote}
+          onSubmit={() => generateOrAdaptPlan(checkInNote)}
+        />
       </div>
     </div>
   );

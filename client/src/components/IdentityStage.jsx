@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { postJson } from '../utils/api';
 import MockInterviewSection from './identity/MockInterviewSection';
+import PortfolioChecklistSection from './identity/PortfolioChecklistSection';
 import ResumeAnalyzerSection from './identity/ResumeAnalyzerSection';
 
 const SAMPLE_RESUME_TEXT = `Ananya Rao — Class 10 Student, Hyderabad
@@ -153,6 +154,21 @@ export default function IdentityStage({ profile, onUpdateProfile, onAgentStatus 
         onUseSample={() => setPastedText(SAMPLE_RESUME_TEXT)}
         onSubmit={handleAnalyzeResume}
         onToggleWhy={(key) => setWhyOpen((p) => ({ ...p, [key]: !p[key] }))}
+      />
+
+      <PortfolioChecklistSection
+        profile={profile}
+        resumeResult={resumeResult}
+        onToggleChecklistItem={(itemId) => {
+          const current = profile.portfolioChecklistChecked || {};
+          onUpdateProfile({
+            ...profile,
+            portfolioChecklistChecked: {
+              ...current,
+              [itemId]: !current[itemId],
+            },
+          });
+        }}
       />
 
       <MockInterviewSection

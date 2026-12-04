@@ -32,7 +32,7 @@ export default function ResumeAnalyzerSection({
         <button
           type="button"
           onClick={onUseSample}
-          className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200"
+          className="min-h-[44px] rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200"
         >
           Try Sample Student Bio
         </button>
@@ -74,7 +74,7 @@ export default function ResumeAnalyzerSection({
           <button
             type="submit"
             disabled={loadingResume}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             {loadingResume ? 'Analyzing Resume...' : 'Analyze with Identity Agent'}
@@ -82,7 +82,21 @@ export default function ResumeAnalyzerSection({
         </div>
       </form>
 
-      {resumeResult && (
+      {loadingResume && (
+        <div
+          role="status"
+          aria-label="Analyzing resume"
+          className="mt-6 animate-pulse space-y-3 border-t border-slate-100 pt-5 dark:border-slate-800"
+        >
+          <div className="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800" />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="h-24 rounded-2xl bg-slate-100 dark:bg-slate-800" />
+            <div className="h-24 rounded-2xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+      )}
+
+      {!loadingResume && resumeResult && (
         <div className="mt-6 space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/60">
             <div>
@@ -140,7 +154,7 @@ export default function ResumeAnalyzerSection({
                       type="button"
                       aria-expanded={Boolean(whyOpen[key])}
                       onClick={() => onToggleWhy(key)}
-                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
+                      className="mt-1 inline-flex min-h-[44px] items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
                     >
                       <HelpCircle className="h-3 w-3" aria-hidden="true" /> Why this?
                     </button>

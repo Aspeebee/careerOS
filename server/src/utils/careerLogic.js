@@ -1,4 +1,10 @@
-import { MAX_CHAT_MESSAGE_CHARS, MAX_PROFILE_ID_LENGTH } from '../config/constants.js';
+export {
+  validateAgentBody,
+  validateChatRequest,
+  validateInterviewEvalRequest,
+  validateNotifyPayload,
+  validateProfileId,
+} from './validators.js';
 
 /**
  * Allowed MIME types for uploaded student resume files.
@@ -154,6 +160,9 @@ export function adaptWeeklyPlan(profile = {}, checkInNote = '') {
     Telugu: `వారం ${weekNumber}: బలమైన పునాది & మొదటి ప్రాక్టికల్ విజయం`,
   };
 
+  const upcomingReminders = getUpcomingApplicationReminders(profile?.applications);
+  const nextTracked = upcomingReminders[0];
+
   return {
     weekNumber,
     focusTheme: themeByLang[lang] || themeByLang.English,
@@ -183,12 +192,18 @@ export function adaptWeeklyPlan(profile = {}, checkInNote = '') {
       {
         id: `wk${weekNumber}-opp-1`,
         category: 'opportunity',
-        title: isCollege
-          ? 'Bookmark 2 student hackathons or startup internships closing this month'
-          : 'Explore 1 beginner science/coding challenge (ATL / INSPIRE / Unstop)',
+        title: nextTracked
+          ? `Submit or prepare "${nextTracked.role}" at ${nextTracked.company} (${nextTracked.daysRemaining}d left)`
+          : isCollege
+            ? 'Bookmark 2 student hackathons or startup internships closing this month'
+            : 'Explore 1 beginner science/coding challenge (ATL / INSPIRE / Unstop)',
         duration: '30 mins',
-        resource: 'CareerOS Opportunities Tab',
-        whyThis: 'Seeing real deadlines early helps you plan without last-minute panic.',
+        resource: nextTracked
+          ? 'CareerOS Internships & Jobs Tracker'
+          : 'CareerOS Opportunities Tab',
+        whyThis: nextTracked
+          ? `Upcoming ${nextTracked.status} deadline on ${nextTracked.deadline} in your tracker.`
+          : 'Seeing real deadlines early helps you plan without last-minute panic.',
       },
     ],
     suggestionForApproval: {
@@ -205,134 +220,111 @@ export function adaptWeeklyPlan(profile = {}, checkInNote = '') {
   };
 }
 
-/**
- * Validates that a profile ID is safe for storage lookups and free of path traversal characters.
- * @param {unknown} id Candidate profile identifier
- * @returns {{valid: boolean, value?: string, error?: string}} Validation outcome
- */
-export function validateProfileId(id) {
-  if (typeof id !== 'string') {
-    return { valid: false, error: 'Profile id must be a string.' };
-  }
-  const trimmed = id.trim();
-  if (!trimmed || trimmed.length > MAX_PROFILE_ID_LENGTH || !/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
-    return {
-      valid: false,
-      error: `Profile id must be 1–${MAX_PROFILE_ID_LENGTH} alphanumeric, hyphen, or underscore characters.`,
-    };
-  }
-  return { valid: true, value: trimmed };
-}
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+const DEFAULT_REMINDER_WINDOW_DAYS = 30;
+const URGENT_REMINDER_DAYS = 14;
 
 /**
- * Validates incoming AI Career Agent chat stream payloads.
- * @param {object} [body={}] Request payload
- * @returns {{valid: boolean, message?: string, error?: string}} Validation outcome
+ * Computes upcoming internship/job/fellowship application deadline reminders from the student's tracker.
+ * @param {Array<object>} [applications=[]] Tracked applications array
+ * @param {number} [nowMs=Date.now()] Current epoch milliseconds (injectable for deterministic tests)
+ * @param {number} [windowDays=DEFAULT_REMINDER_WINDOW_DAYS] Lookahead window in days
+ * @returns {Array<object>} Non-offer applications due within windowDays, sorted soonest first
  */
-export function validateChatRequest(body = {}) {
-  const message = typeof body?.message === 'string' ? body.message.trim() : '';
-  if (!message) {
-    return { valid: false, error: 'Please type a message.' };
-  }
-  if (message.length > MAX_CHAT_MESSAGE_CHARS) {
-    return {
-      valid: false,
-      error: `Message must be ${MAX_CHAT_MESSAGE_CHARS} characters or fewer.`,
-    };
-  }
-  if (body?.history !== undefined && !Array.isArray(body.history)) {
-    return { valid: false, error: 'history must be an array.' };
-  }
-  return { valid: true, message };
-}
-
-/**
- * Validates webhook notification payloads sent to POST /api/notify.
- * @param {object} [body={}] Request payload
- * @returns {{valid: boolean, value?: object, error?: string}} Validation outcome
- */
-export function validateNotifyPayload(body = {}) {
-  const opportunityTitle =
-    typeof body?.opportunityTitle === 'string' ? body.opportunityTitle.trim() : '';
-  const deadline = typeof body?.deadline === 'string' ? body.deadline.trim() : '';
-  const webhookUrl = typeof body?.webhookUrl === 'string' ? body.webhookUrl.trim() : '';
-
-  if (!opportunityTitle || !deadline) {
-    return { valid: false, error: 'opportunityTitle and deadline are required.' };
-  }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) {
-    return { valid: false, error: 'deadline must use YYYY-MM-DD format.' };
-  }
-  if (webhookUrl && !/^https?:\/\/.+/i.test(webhookUrl)) {
-    return { valid: false, error: 'webhookUrl must start with http:// or https://.' };
-  }
-  return {
-    valid: true,
-    value: {
-      studentName:
-        typeof body?.studentName === 'string' && body.studentName.trim()
-          ? body.studentName.trim()
-          : 'Student',
-      channel:
-        typeof body?.channel === 'string' && body.channel.trim()
-          ? body.channel.trim()
-          : 'n8n-whatsapp',
-      opportunityId: typeof body?.opportunityId === 'string' ? body.opportunityId.trim() : '',
-      opportunityTitle,
-      deadline,
-      sourceUrl: typeof body?.sourceUrl === 'string' ? body.sourceUrl.trim() : '',
-      reminderNote: typeof body?.reminderNote === 'string' ? body.reminderNote.trim() : '',
-      webhookUrl,
-    },
-  };
-}
-
-/**
- * Validates generic specialist agent request bodies containing a student profile object.
- * @param {unknown} body Raw Express req.body
- * @param {object} [options={}] Optional field requirements
- * @param {boolean} [options.requireQaHistory=false] Require non-empty qaHistory array
- * @param {boolean} [options.requireSkillName=false] Require non-empty skillName string
- * @returns {{valid: boolean, profile?: object, error?: string}} Validation outcome
- */
-export function validateAgentBody(
-  body,
-  { requireQaHistory = false, requireSkillName = false } = {}
+export function getUpcomingApplicationReminders(
+  applications = [],
+  nowMs = Date.now(),
+  windowDays = DEFAULT_REMINDER_WINDOW_DAYS
 ) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return { valid: false, error: 'Request body must be a JSON object.' };
-  }
-  const { profile, qaHistory, skillName } = body;
-  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
-    return { valid: false, error: 'profile object is required.' };
-  }
-  if (qaHistory !== undefined && !Array.isArray(qaHistory)) {
-    return { valid: false, error: 'qaHistory must be an array.' };
-  }
-  if (requireQaHistory && (!Array.isArray(qaHistory) || qaHistory.length === 0)) {
-    return { valid: false, error: 'qaHistory must be a non-empty array.' };
-  }
-  if (requireSkillName && (typeof skillName !== 'string' || !skillName.trim())) {
-    return { valid: false, error: 'skillName must be a non-empty string.' };
-  }
-  return { valid: true, profile };
+  if (!Array.isArray(applications)) return [];
+
+  return applications
+    .filter(
+      (app) => app && app.status !== 'offer' && typeof app.deadline === 'string' && app.deadline
+    )
+    .map((app) => {
+      const target = new Date(`${app.deadline}T23:59:59`);
+      if (Number.isNaN(target.getTime())) return null;
+      const daysRemaining = Math.ceil((target.getTime() - nowMs) / MS_PER_DAY);
+      if (daysRemaining < 0 || daysRemaining > windowDays) return null;
+      return {
+        ...app,
+        daysRemaining,
+        urgent: daysRemaining <= URGENT_REMINDER_DAYS,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.daysRemaining - b.daysRemaining);
 }
 
 /**
- * Validates mock interview evaluation requests containing a non-empty qaList array.
- * @param {object} [body={}] Request payload
- * @returns {{valid: boolean, qaList?: Array<object>, error?: string}} Validation outcome
+ * Generates contextual agent recommendations based on the student's tracked applications.
+ * @param {object} [profile={}] Full student profile state
+ * @param {number} [nowMs=Date.now()] Current epoch milliseconds
+ * @returns {Array<{id: string, title: string, detail: string, ctaTab: string, ctaLabel: string, whyThis: string}>}
  */
-export function validateInterviewEvalRequest(body = {}) {
-  const qaList = body?.qaList;
-  if (!Array.isArray(qaList) || qaList.length === 0) {
-    return { valid: false, error: 'qaList must be a non-empty array of answers.' };
+export function buildTrackerSuggestions(profile = {}, nowMs = Date.now()) {
+  const apps = Array.isArray(profile?.applications) ? profile.applications : [];
+  const isCollege = profile?.stage === 'college';
+  const pathTitle = profile?.chosenPath?.title || 'your target career path';
+  const suggestions = [];
+
+  const interviews = apps.filter((a) => a?.status === 'interview');
+  if (interviews.length > 0) {
+    const first = interviews[0];
+    suggestions.push({
+      id: 'tracker-interview-prep',
+      title: `Practice a 5-Q Mock Interview for ${first.company}`,
+      detail: `You have "${first.role}" in Interview stage — rehearse 1-minute project stories before talking to mentors or panels.`,
+      ctaTab: 'identity',
+      ctaLabel: 'Open Identity Studio',
+      whyThis: 'Generated directly from your active Interview-status entry in Internships & Jobs.',
+    });
   }
-  const invalidItem = qaList.find(
-    (item) => !item || typeof item.question !== 'string' || !item.question.trim()
+
+  const savedUpcoming = getUpcomingApplicationReminders(
+    apps.filter((a) => a?.status === 'saved'),
+    nowMs
   );
-  if (invalidItem) {
-    return { valid: false, error: 'Each item in qaList must include a question.' };
+  if (savedUpcoming.length > 0) {
+    const urgentItem = savedUpcoming[0];
+    suggestions.push({
+      id: 'tracker-saved-deadline',
+      title: `Move "${urgentItem.role}" (${urgentItem.company}) from Saved → Applied`,
+      detail: `Deadline is ${urgentItem.deadline} (${urgentItem.daysRemaining} day(s) left). Review your checklist and submit early.`,
+      ctaTab: 'applications',
+      ctaLabel: 'Review Application',
+      whyThis: `Tracked deadline on ${urgentItem.deadline} is approaching soon.`,
+    });
   }
-  return { valid: true, qaList };
+
+  const appliedItems = apps.filter((a) => a?.status === 'applied');
+  if (appliedItems.length > 0) {
+    const latest = appliedItems[0];
+    suggestions.push({
+      id: 'tracker-applied-proof',
+      title: `Polish portfolio proof while awaiting ${latest.company}`,
+      detail: `Strengthen 1 README or skill quiz for ${pathTitle} so your GitHub/profile stands out during shortlisting.`,
+      ctaTab: 'learn',
+      ctaLabel: 'Open Learn + Build',
+      whyThis: `You currently have ${appliedItems.length} submitted application(s) under review.`,
+    });
+  }
+
+  if (suggestions.length === 0) {
+    suggestions.push({
+      id: 'tracker-starter',
+      title: isCollege
+        ? `Track 2 internships or trainee roles aligned to ${pathTitle}`
+        : `Track 2 student fellowships, Olympiads, or youth innovation programs`,
+      detail:
+        'Start saving target programs with deadlines here so CareerOS can nudge you before submission windows close.',
+      ctaTab: 'opportunities',
+      ctaLabel: 'Browse Opportunities',
+      whyThis:
+        'Your Internships & Jobs tracker is empty—adding targets unlocks deadline reminders.',
+    });
+  }
+
+  return suggestions;
 }

@@ -12,9 +12,9 @@ export default function SevenDayPlanSection({
     <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             7-Day Free Learning Plan: {planData?.skillName || selectedSkill}
-          </h3>
+          </h2>
           {planData?.whyThisExplanation && (
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
               {planData.whyThisExplanation}
@@ -24,14 +24,18 @@ export default function SevenDayPlanSection({
         <button
           type="button"
           onClick={onRefreshPlan}
-          className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="min-h-[44px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           Refresh Plan
         </button>
       </div>
 
       {loadingPlan ? (
-        <div className="mt-4 grid animate-pulse gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          role="status"
+          aria-label="Loading 7-day learning plan"
+          className="mt-4 grid animate-pulse gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        >
           {[1, 2, 3, 4].map((n) => (
             <div key={n} className="h-36 rounded-2xl bg-slate-100 dark:bg-slate-800" />
           ))}
@@ -52,9 +56,9 @@ export default function SevenDayPlanSection({
                     </span>
                     <span className="text-slate-600 dark:text-slate-300">{dayItem.duration}</span>
                   </div>
-                  <h4 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
                     {dayItem.topic}
-                  </h4>
+                  </h3>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                     {dayItem.activity}
                   </p>
@@ -68,7 +72,7 @@ export default function SevenDayPlanSection({
                     type="button"
                     aria-expanded={Boolean(whyOpen[key])}
                     onClick={() => onToggleWhy(key)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
+                    className="inline-flex min-h-[44px] items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
                   >
                     <HelpCircle className="h-3 w-3" aria-hidden="true" />
                     Why this?

@@ -1,4 +1,5 @@
 import {
+  Briefcase,
   Code2,
   Compass,
   Globe,
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { id: 'learn', label: '3. Learn + Build', icon: Code2 },
   { id: 'opportunities', label: '4. Opportunities', icon: Search },
   { id: 'identity', label: '5. Identity', icon: UserCheck },
+  { id: 'applications', label: '6. Internships & Jobs', icon: Briefcase },
 ];
 
 export default function Navbar({
@@ -40,7 +42,7 @@ export default function Navbar({
         <button
           type="button"
           onClick={() => onNavigateTab('landing')}
-          className="flex items-center gap-2.5 text-left"
+          className="flex min-h-[44px] items-center gap-2.5 text-left"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
@@ -66,7 +68,7 @@ export default function Navbar({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigateTab(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold transition ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold transition ${
                   active
                     ? 'bg-white text-indigo-700 shadow-xs dark:bg-slate-700 dark:text-white'
                     : 'text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
@@ -83,7 +85,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={onActivateJudgeMode}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-xs transition hover:bg-amber-300"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-xs transition hover:bg-amber-300"
           >
             <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
             JUDGE MODE
@@ -94,12 +96,12 @@ export default function Navbar({
             onClick={onReset}
             title="Reset profile"
             aria-label="Reset profile"
-            className="rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800">
+          <div className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800">
             <Globe
               className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400"
               aria-hidden="true"
@@ -135,7 +137,7 @@ export default function Navbar({
               type="button"
               aria-pressed={profile.stage === 'class10'}
               onClick={() => onChangeStage('class10')}
-              className={`rounded-lg px-2.5 py-1 font-medium transition ${
+              className={`min-h-[44px] rounded-lg px-2.5 py-1 font-medium transition ${
                 profile.stage === 'class10'
                   ? 'bg-white text-indigo-700 shadow-xs dark:bg-slate-700 dark:text-white'
                   : 'text-slate-700 dark:text-slate-200'
@@ -147,7 +149,7 @@ export default function Navbar({
               type="button"
               aria-pressed={profile.stage === 'college'}
               onClick={() => onChangeStage('college')}
-              className={`rounded-lg px-2.5 py-1 font-medium transition ${
+              className={`min-h-[44px] rounded-lg px-2.5 py-1 font-medium transition ${
                 profile.stage === 'college'
                   ? 'bg-white text-indigo-700 shadow-xs dark:bg-slate-700 dark:text-white'
                   : 'text-slate-700 dark:text-slate-200'
@@ -162,7 +164,7 @@ export default function Navbar({
             aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={darkMode}
             onClick={onToggleTheme}
-            className="rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             {darkMode ? (
               <Sun className="h-4 w-4" aria-hidden="true" />

@@ -72,14 +72,14 @@ export default function SkillGapSection({
                   <button
                     type="button"
                     onClick={() => onSelectPlan(sk.name)}
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
                     7-Day Plan
                   </button>
                   <button
                     type="button"
                     onClick={() => onStartQuiz(sk.name)}
-                    className="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                    className="min-h-[44px] rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
                   >
                     Take 5-Q Quiz
                   </button>

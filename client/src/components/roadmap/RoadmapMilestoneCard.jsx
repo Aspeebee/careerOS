@@ -55,7 +55,7 @@ export default function RoadmapMilestoneCard({
           type="button"
           aria-expanded={whyOpen}
           onClick={() => onToggleWhy(milestone.id)}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-indigo-700 dark:text-slate-300"
+          className="inline-flex min-h-[44px] items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-indigo-700 dark:text-slate-300"
         >
           <HelpCircle className="h-3 w-3" aria-hidden="true" />
           {whyLabel}

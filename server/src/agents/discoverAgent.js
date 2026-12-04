@@ -1,5 +1,5 @@
 import { MAX_ONBOARDING_QUESTIONS } from '../config/constants.js';
-import { formatProfileContext, runStructuredAgent } from '../config/gemini.js';
+import { formatProfileContext, getGeminiFlashModel, runStructuredAgent } from '../config/gemini.js';
 import { getFallbackPaths, getFallbackQuestion } from '../data/discoverFallbacks.js';
 
 const DISCOVER_SYSTEM_INSTRUCTION = `You are the Discover Agent inside CareerOS, a warm, encouraging career counsellor for students in India.
@@ -105,6 +105,7 @@ Include 4 short, clickable quickOptions so answering is super easy on mobile.`;
     systemInstruction: DISCOVER_SYSTEM_INSTRUCTION,
     prompt,
     schema: QUESTION_SCHEMA,
+    model: getGeminiFlashModel(),
     fallbackFactory: () => getFallbackQuestion(profile, qaHistory),
   });
 }

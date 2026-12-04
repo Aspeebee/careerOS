@@ -22,6 +22,12 @@ export default defineConfig({
       reporter: ['text', 'json-summary'],
       include: ['server/src/**/*.js'],
       exclude: ['server/src/index.js'],
+      thresholds: {
+        statements: 85,
+        branches: 75,
+        functions: 75,
+        lines: 85,
+      },
     },
   },
 });

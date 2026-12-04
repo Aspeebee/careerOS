@@ -2,6 +2,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import express from 'express';
+import compression from 'compression';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
@@ -32,6 +33,7 @@ function buildAllowedOrigins() {
     .map((o) => o.trim())
     .filter(Boolean);
   const runtimeOrigins = [];
+  if (process.env.APP_ORIGIN) runtimeOrigins.push(process.env.APP_ORIGIN.trim());
   if (process.env.VERCEL_URL) runtimeOrigins.push(`https://${process.env.VERCEL_URL}`);
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     runtimeOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
@@ -39,7 +41,16 @@ function buildAllowedOrigins() {
   return new Set([...ALLOWED_DEV_ORIGINS, ...configured, ...runtimeOrigins]);
 }
 
-app.set('trust proxy', 1);
+function resolveTrustProxy() {
+  const raw = process.env.TRUST_PROXY;
+  if (raw === undefined || raw === '') return 1;
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  const parsed = Number(raw);
+  return Number.isNaN(parsed) ? raw : parsed;
+}
+
+app.set('trust proxy', resolveTrustProxy());
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -56,6 +67,8 @@ app.use(
 );
 app.use(
   cors({
+    allowedHeaders: ['Content-Type', 'X-Profile-Token'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     origin(origin, callback) {
       if (!origin) return callback(null, true);
       const allowed = buildAllowedOrigins();
@@ -65,6 +78,16 @@ app.use(
   })
 );
 app.use(express.json({ limit: JSON_BODY_LIMIT }));
+app.use(
+  compression({
+    filter(req, res) {
+      if (req.path === '/api/agents/chat/stream') return false;
+      const contentType = String(res.getHeader('Content-Type') || '');
+      if (contentType.includes('text/event-stream')) return false;
+      return compression.filter(req, res);
+    },
+  })
+);
 
 app.use(
   '/api',
@@ -83,12 +106,23 @@ app.use(
 app.use('/api', apiRoutes);
 app.use('/api', errorHandler);
 
-// Serve Vite production build if it exists
+// Serve Vite production build with long-lived immutable caching on hashed assets
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
+  app.use(
+    express.static(clientDist, {
+      setHeaders(res, filePath) {
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }

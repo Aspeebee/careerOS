@@ -1,53 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
-import { Bot, ShieldAlert } from 'lucide-react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Bot, ShieldAlert, Trash2 } from 'lucide-react';
 import AgentChatPanel, { MobileAgentFab } from './components/AgentChatPanel';
-import DashboardStage from './components/DashboardStage';
-import DiscoverStage from './components/DiscoverStage';
-import IdentityStage from './components/IdentityStage';
 import LandingView from './components/LandingView';
-import LearnBuildStage from './components/LearnBuildStage';
 import Navbar from './components/Navbar';
-import OpportunitiesStage from './components/OpportunitiesStage';
-import RoadmapStage from './components/RoadmapStage';
 import { JUDGE_DEMO_PROFILE } from './data/judgeDemoProfile';
-import { getJson, putJson } from './utils/api';
+import {
+  clearProfileTokenStorage,
+  syncProfileDelete,
+  syncProfileGet,
+  syncProfilePut,
+} from './utils/api';
 import { UI_TEXT } from './utils/i18n';
+import {
+  HTML_LANG_MAP,
+  PAGE_HEADING_BY_TAB,
+  STORAGE_KEY,
+  SYNC_DEBOUNCE_MS,
+  createDefaultProfile,
+  generateProfileId,
+} from './utils/profileDefaults';
 
-const STORAGE_KEY = 'careeros_student_profile_v1';
+const DashboardStage = lazy(() => import('./components/DashboardStage'));
+const DiscoverStage = lazy(() => import('./components/DiscoverStage'));
+const IdentityStage = lazy(() => import('./components/IdentityStage'));
+const InternshipsJobsStage = lazy(() => import('./components/InternshipsJobsStage'));
+const LearnBuildStage = lazy(() => import('./components/LearnBuildStage'));
+const OpportunitiesStage = lazy(() => import('./components/OpportunitiesStage'));
+const RoadmapStage = lazy(() => import('./components/RoadmapStage'));
 
-const HTML_LANG_MAP = {
-  English: 'en',
-  Hindi: 'hi',
-  Telugu: 'te',
-};
-
-function generateProfileId() {
-  if (typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID();
-  }
-  return `student-${Date.now()}`;
-}
-
-function createDefaultProfile() {
-  return {
-    id: generateProfileId(),
-    name: '',
-    stage: 'class10',
-    language: 'English',
-    qaHistory: [],
-    interests: [],
-    strengths: [],
-    studentSummary: '',
-    discoveredPaths: [],
-    chosenPath: null,
-    roadmap: null,
-    weeklyPlan: null,
-    weeklyProgressNotes: [],
-    skills: [],
-    quizScores: {},
-    completedMilestones: [],
-    savedOpportunities: [],
-  };
+function StageSkeleton() {
+  return (
+    <div className="animate-pulse space-y-4" role="status" aria-label="Loading view">
+      <div className="h-32 rounded-3xl bg-slate-200 dark:bg-slate-800" />
+      <div className="h-64 rounded-3xl bg-slate-200 dark:bg-slate-800" />
+    </div>
+  );
 }
 
 export default function App() {
@@ -80,7 +67,7 @@ export default function App() {
   const isFirstTabRender = useRef(true);
 
   useEffect(() => {
-    getJson(`/profile/${profile.id}`)
+    syncProfileGet(profile.id)
       .then((res) => {
         if (res?.profile && !profile.chosenPath && res.profile.chosenPath) {
           setProfile((prev) => ({ ...createDefaultProfile(), ...res.profile, ...prev }));
@@ -98,8 +85,8 @@ export default function App() {
     }
     clearTimeout(syncTimer.current);
     syncTimer.current = setTimeout(() => {
-      putJson(`/profile/${profile.id || generateProfileId()}`, { profile }).catch(() => {});
-    }, 350);
+      syncProfilePut(profile.id || generateProfileId(), profile).catch(() => {});
+    }, SYNC_DEBOUNCE_MS);
     return () => clearTimeout(syncTimer.current);
   }, [profile]);
 
@@ -132,7 +119,10 @@ export default function App() {
   };
 
   const activateJudgeMode = () => {
-    setProfile({ ...JUDGE_DEMO_PROFILE });
+    setProfile({
+      ...JUDGE_DEMO_PROFILE,
+      id: `ananya-demo-${generateProfileId().slice(0, 8)}`,
+    });
     setActiveTab('dashboard');
     setAgentStatus({
       agent: 'Orchestrator Agent',
@@ -151,14 +141,26 @@ export default function App() {
     });
   };
 
-  const pageHeadingByTab = {
-    landing: 'CareerOS Overview',
-    dashboard: 'Your CareerOS Dashboard',
-    discover: 'Stage 1: Career Discovery',
-    roadmap: 'Stage 2: Career Roadmap',
-    learn: 'Stage 3: Learn & Build Lab',
-    opportunities: 'Stage 4: Grounded Opportunities',
-    identity: 'Stage 5: Professional Identity Studio',
+  const handleDeleteMyData = async () => {
+    const idToDelete = profile.id;
+    try {
+      await syncProfileDelete(idToDelete);
+    } catch {
+      // ignore network error; local wipe still proceeds
+    }
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore storage error
+    }
+    clearProfileTokenStorage();
+    setProfile(createDefaultProfile());
+    setActiveTab('landing');
+    setAgentStatus({
+      agent: 'Orchestrator Agent',
+      state: 'idle',
+      message: 'All saved CareerOS profile data has been deleted from browser and server.',
+    });
   };
 
   return (
@@ -183,41 +185,43 @@ export default function App() {
         onToggleTheme={() => setDarkMode((d) => !d)}
       />
 
-      <div className="mx-auto w-full max-w-[1440px] px-4 pt-4">
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className={`h-2.5 w-2.5 rounded-full ${
-                agentStatus.state === 'working'
-                  ? 'animate-ping bg-amber-500'
-                  : agentStatus.state === 'error'
-                    ? 'bg-rose-500'
-                    : 'bg-emerald-500'
-              }`}
-            />
-            <Bot className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-            <span className="font-semibold text-slate-800 dark:text-slate-100">
-              {agentStatus.message}
-            </span>
-          </div>
-          {agentStatus.mode && (
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              Mode: {agentStatus.mode === 'live' ? 'Gemini Live' : 'Guided Fallback'}
-            </span>
-          )}
-        </div>
-      </div>
-
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-6 pb-24 lg:pb-6">
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="min-w-0 flex-1 space-y-4 focus:outline-none"
+        >
           <h1 ref={mainHeadingRef} tabIndex={-1} className="sr-only focus:outline-none">
-            {pageHeadingByTab[activeTab] || 'CareerOS'}
+            {PAGE_HEADING_BY_TAB[activeTab] || 'CareerOS'}
           </h1>
+
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={`h-2.5 w-2.5 rounded-full ${
+                  agentStatus.state === 'working'
+                    ? 'animate-ping bg-amber-500'
+                    : agentStatus.state === 'error'
+                      ? 'bg-rose-500'
+                      : 'bg-emerald-500'
+                }`}
+              />
+              <Bot className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+              <span className="font-semibold text-slate-800 dark:text-slate-100">
+                {agentStatus.message}
+              </span>
+            </div>
+            {agentStatus.mode && (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                Mode: {agentStatus.mode === 'live' ? 'Gemini Live' : 'Guided Fallback'}
+              </span>
+            )}
+          </div>
 
           {activeTab === 'landing' && (
             <LandingView
@@ -225,52 +229,61 @@ export default function App() {
               onActivateJudgeMode={activateJudgeMode}
             />
           )}
-          {activeTab === 'dashboard' && (
-            <DashboardStage
-              profile={profile}
-              onUpdateProfile={setProfile}
-              onAgentStatus={setAgentStatus}
-              onNavigateTab={setActiveTab}
-            />
-          )}
-          {activeTab === 'discover' && (
-            <DiscoverStage
-              profile={profile}
-              onUpdateProfile={setProfile}
-              onAgentStatus={setAgentStatus}
-              onChoosePath={handleChoosePath}
-            />
-          )}
-          {activeTab === 'roadmap' && (
-            <RoadmapStage
-              profile={profile}
-              onUpdateProfile={setProfile}
-              onAgentStatus={setAgentStatus}
-              onGoDiscover={() => setActiveTab('discover')}
-            />
-          )}
-          {activeTab === 'learn' && (
-            <LearnBuildStage
-              profile={profile}
-              onUpdateProfile={setProfile}
-              onAgentStatus={setAgentStatus}
-              onGoDiscover={() => setActiveTab('discover')}
-            />
-          )}
-          {activeTab === 'opportunities' && (
-            <OpportunitiesStage
-              profile={profile}
-              onUpdateProfile={setProfile}
-              onAgentStatus={setAgentStatus}
-            />
-          )}
-          {activeTab === 'identity' && (
-            <IdentityStage
-              profile={profile}
-              onUpdateProfile={setProfile}
-              onAgentStatus={setAgentStatus}
-            />
-          )}
+          <Suspense fallback={<StageSkeleton />}>
+            {activeTab === 'dashboard' && (
+              <DashboardStage
+                profile={profile}
+                onUpdateProfile={setProfile}
+                onAgentStatus={setAgentStatus}
+                onNavigateTab={setActiveTab}
+              />
+            )}
+            {activeTab === 'discover' && (
+              <DiscoverStage
+                profile={profile}
+                onUpdateProfile={setProfile}
+                onAgentStatus={setAgentStatus}
+                onChoosePath={handleChoosePath}
+              />
+            )}
+            {activeTab === 'roadmap' && (
+              <RoadmapStage
+                profile={profile}
+                onUpdateProfile={setProfile}
+                onAgentStatus={setAgentStatus}
+                onGoDiscover={() => setActiveTab('discover')}
+              />
+            )}
+            {activeTab === 'learn' && (
+              <LearnBuildStage
+                profile={profile}
+                onUpdateProfile={setProfile}
+                onAgentStatus={setAgentStatus}
+                onGoDiscover={() => setActiveTab('discover')}
+              />
+            )}
+            {activeTab === 'opportunities' && (
+              <OpportunitiesStage
+                profile={profile}
+                onUpdateProfile={setProfile}
+                onAgentStatus={setAgentStatus}
+              />
+            )}
+            {activeTab === 'identity' && (
+              <IdentityStage
+                profile={profile}
+                onUpdateProfile={setProfile}
+                onAgentStatus={setAgentStatus}
+              />
+            )}
+            {activeTab === 'applications' && (
+              <InternshipsJobsStage
+                profile={profile}
+                onUpdateProfile={setProfile}
+                onNavigateTab={setActiveTab}
+              />
+            )}
+          </Suspense>
         </main>
 
         <AgentChatPanel
@@ -285,9 +298,26 @@ export default function App() {
       <MobileAgentFab onClick={() => setMobileChatOpen(true)} />
 
       <footer className="border-t border-slate-200 bg-white py-3 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-        <div className="mx-auto flex max-w-4xl items-center justify-center gap-2 px-4">
-          <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
-          <span>{t.disclaimer}</span>
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:text-left">
+          <div className="space-y-1">
+            <div className="flex items-center justify-center gap-2 sm:justify-start">
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+              <span>{t.disclaimer}</span>
+            </div>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">
+              Privacy: Your profile, quiz scores, and roadmap progress stay only in this browser
+              (localStorage) and a token-protected session record on this server. No third-party
+              tracking.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDeleteMyData}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Delete my data
+          </button>
         </div>
       </footer>
     </div>

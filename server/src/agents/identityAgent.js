@@ -18,6 +18,7 @@ const RESUME_SCHEMA = {
   properties: {
     overallScore: { type: 'integer' },
     headlineSuggestion: { type: 'string' },
+    linkedinAboutSuggestion: { type: 'string' },
     strengths: { type: 'array', items: { type: 'string' } },
     gaps: { type: 'array', items: { type: 'string' } },
     tailoredSuggestions: {
@@ -37,6 +38,7 @@ const RESUME_SCHEMA = {
   required: [
     'overallScore',
     'headlineSuggestion',
+    'linkedinAboutSuggestion',
     'strengths',
     'gaps',
     'tailoredSuggestions',
@@ -112,7 +114,7 @@ Analyze the attached resume/profile (or text below) for this student targeting "
     profile?.chosenPath?.title || 'STEM & Tech'
   }" in ${profile?.language || 'English'}.
 ${pastedText ? `\nPASTED RESUME / PROFILE TEXT:\n${pastedText}\n` : ''}
-Provide overallScore (0-100), headlineSuggestion, 3 strengths, 3 gaps, 3 tailoredSuggestions with whyThis, and whyThisExplanation.`;
+Provide overallScore (0-100), headlineSuggestion (a crisp LinkedIn headline), linkedinAboutSuggestion (a 3-4 sentence first-person LinkedIn "About" bio aligned to their stage and skills), 3 strengths, 3 gaps, 3 tailoredSuggestions with whyThis, and whyThisExplanation.`;
 
   let inputPayload = textPrompt;
 
@@ -147,6 +149,7 @@ Provide overallScore (0-100), headlineSuggestion, 3 strengths, 3 gaps, 3 tailore
     systemInstruction: IDENTITY_SYSTEM_INSTRUCTION,
     prompt: inputPayload,
     schema: RESUME_SCHEMA,
+    useCache: !file?.buffer,
     fallbackFactory: () => getFallbackResumeAnalysis(profile, file?.originalname || '', pastedText),
   });
 }

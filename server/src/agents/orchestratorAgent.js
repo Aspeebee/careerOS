@@ -4,12 +4,13 @@ import {
   MAX_CHAT_HISTORY_CONTEXT,
 } from '../config/constants.js';
 import {
+  createInteractionWithTimeout,
   formatProfileContext,
-  GEMINI_MODEL,
   getGeminiClient,
+  getGeminiFlashModel,
   runStructuredAgent,
 } from '../config/gemini.js';
-import { adaptWeeklyPlan } from '../utils/careerLogic.js';
+import { adaptWeeklyPlan, buildTrackerSuggestions } from '../utils/careerLogic.js';
 
 const SPECIALIST_DESCRIPTIONS = {
   'Discover Agent':
@@ -31,7 +32,7 @@ const SPECIALIST_DESCRIPTIONS = {
  */
 export function routeToSpecialist(message = '') {
   const m = message.toLowerCase();
-  if (/hackathon|intern|scholar|contest|workshop|apply|deadline|siH/i.test(m)) {
+  if (/hackathon|intern|scholar|contest|workshop|apply|deadline|siH|job|tracker|offer/i.test(m)) {
     return 'Opportunity Agent';
   }
   if (/resume|cv|interview|portfolio|linkedin|bio|feedback/i.test(m)) {
@@ -126,8 +127,8 @@ STUDENT WEEKLY CHECK-IN NOTE:
 "${checkInNote || 'First time generating weekly action plan.'}"
 
 Generate an adapted Weekly Action Plan in ${profile?.language || 'English'} with:
-1. Exactly 3 tasks (1 'learning', 1 'project', 1 'opportunity') using free India-relevant resources.
-2. One 'nextBestStep' card based on actual profile progress (ctaTab must be one of: 'discover', 'roadmap', 'learn', 'opportunities', 'identity').
+1. Exactly 3 tasks (1 'learning', 1 'project', 1 'opportunity') using free India-relevant resources (reference active application deadlines from profile.applications if any exist).
+2. One 'nextBestStep' card based on actual profile progress (ctaTab must be one of: 'discover', 'roadmap', 'learn', 'opportunities', 'applications', 'identity').
 3. One 'suggestionForApproval' for human-in-control (Approve / Edit / Skip).
 4. A concise 'whyThis' on every item.`;
 
@@ -138,6 +139,7 @@ Generate an adapted Weekly Action Plan in ${profile?.language || 'English'} with
     }. Keep tasks small, realistic, and motivating for a student in India. Return ONLY valid JSON.`,
     prompt,
     schema: WEEKLY_PLAN_SCHEMA,
+    model: getGeminiFlashModel(),
     fallbackFactory: () => getFallbackWeeklyPlan(profile, checkInNote),
   });
 }
@@ -156,9 +158,13 @@ function buildFallbackChatReply(message, specialist, profile) {
   } else if (lang === 'Telugu') {
     reply = `హలో ${name}! (${specialist} సహాయంతో)\n\nమీ లక్ష్యం **"${pathTitle}"** ప్రకారం ఈ వారం మీరు తీసుకోవాల్సిన సులభమైన అడుగులు:\n1. **నేర్చుకోండి:** రోజుకు 30 నిమిషాలు NCERT / NPTEL లేదా freeCodeCamp తో ప్రాథమిక అంశాలు చదవండి.\n2. **తయారు చేయండి:** ఒక చిన్న ప్రాజెక్ట్ లేదా నోట్స్ GitHub లో సేవ్ చేయండి.\n3. **అవకాశాలు:** విద్యార్థి హ్యాకథాన్‌లు మరియు స్కాలర్‌షిప్ డెడ్‌లైన్‌లు చూడండి.`;
   } else if (specialist === 'Opportunity Agent') {
-    reply = `Hey ${name}! I asked **Opportunity Agent** to check options matching **${pathTitle}**.\n\nRight now for a ${
+    const trackerTip = buildTrackerSuggestions(profile)[0];
+    const trackedCount = Array.isArray(profile?.applications) ? profile.applications.length : 0;
+    reply = `Hey ${name}! I asked **Opportunity Agent** to check options matching **${pathTitle}**${
+      trackedCount > 0 ? ` (${trackedCount} tracked in Internships & Jobs)` : ''
+    }.\n\nRight now for a ${
       isCollege ? 'college student' : 'Class 10 student'
-    } in India, great starting opportunities include:\n- **Smart India Hackathon (SIH)** / **ATL Tinkerfest** for team building\n- **National Scholarship Portal (NSP)** & **INSPIRE** for science/merit funding\n- **Unstop** beginner challenges to win certificates\n\nOpen the **Opportunities** tab anytime to search live deadlines with Google Search grounding!`;
+    } in India, great starting opportunities include:\n- **Smart India Hackathon (SIH)** / **ATL Tinkerfest** for team building\n- **National Scholarship Portal (NSP)** & **INSPIRE** for science/merit funding\n- **Next tracker move:** ${trackerTip.title}\n\nOpen **4. Opportunities** or **6. Internships & Jobs** anytime!`;
   } else if (specialist === 'Learn Agent') {
     reply = `Hey ${name}! **Learn Agent** checked your profile for **${pathTitle}**.\n\nTo level up without expensive coaching:\n1. Focus on one core skill at a time (e.g. **${
       profile?.skills?.[0]?.name || 'Python Basics'
@@ -228,8 +234,8 @@ ${message}`;
 
   if (client) {
     try {
-      const stream = await client.interactions.create({
-        model: GEMINI_MODEL,
+      const stream = await createInteractionWithTimeout(client, {
+        model: getGeminiFlashModel(),
         input: fullPrompt,
         system_instruction: systemInstruction,
         stream: true,

@@ -33,8 +33,11 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-      - name: Run automated tests
-        run: npm test
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Run automated tests with coverage thresholds
+        run: npm run test:coverage
 
       - name: Build frontend
         run: npm run build

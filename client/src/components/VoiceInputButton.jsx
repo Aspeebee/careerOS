@@ -26,8 +26,8 @@ export default function VoiceInputButton({ language = 'English', onTranscript })
 
   if (!SpeechRecognition) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-        <MicOff className="h-3.5 w-3.5" />
+      <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+        <MicOff className="h-3.5 w-3.5" aria-hidden="true" />
         {t.voiceUnsupported}
       </span>
     );
@@ -74,16 +74,20 @@ export default function VoiceInputButton({ language = 'English', onTranscript })
       <button
         type="button"
         onClick={toggleListening}
-        className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+        className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
           listening
             ? 'animate-pulse bg-rose-600 text-white shadow-sm'
             : 'border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300'
         }`}
       >
-        <Mic className="h-4 w-4" />
+        <Mic className="h-4 w-4" aria-hidden="true" />
         {listening ? t.voiceStop : t.voiceStart}
       </button>
-      {errorMsg && <span className="text-xs text-rose-600">{errorMsg}</span>}
+      {errorMsg && (
+        <span role="alert" className="text-xs text-rose-700 dark:text-rose-300">
+          {errorMsg}
+        </span>
+      )}
     </div>
   );
 }

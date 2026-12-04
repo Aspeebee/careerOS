@@ -40,9 +40,9 @@ export default function WeeklyPlanSection({ weeklyPlan, whyOpen, onToggleWhy, on
             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
             {weeklyPlan.focusTheme}
           </div>
-          <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
             Weekly Action Plan ({completedTasks}/{tasks.length} done)
-          </h3>
+          </h2>
         </div>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
           Week {weeklyPlan.weekNumber}
@@ -120,7 +120,7 @@ export default function WeeklyPlanSection({ weeklyPlan, whyOpen, onToggleWhy, on
                   type="button"
                   aria-expanded={open}
                   onClick={() => onToggleWhy(task.id)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
+                  className="inline-flex min-h-[44px] items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
                 >
                   <HelpCircle className="h-3 w-3" aria-hidden="true" />
                   Why this?

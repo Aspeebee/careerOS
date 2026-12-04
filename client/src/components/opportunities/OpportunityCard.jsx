@@ -76,7 +76,7 @@ export default function OpportunityCard({
             type="button"
             aria-expanded={openWhy}
             onClick={() => onToggleWhy(opp.id)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300"
+            className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300"
           >
             <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
             Why this?
@@ -93,7 +93,7 @@ export default function OpportunityCard({
             href={opp.sourceUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
           >
             Official Source
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -103,7 +103,7 @@ export default function OpportunityCard({
             href={buildGoogleCalendarUrl(opp)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <CalendarPlus className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
             Add to Google Calendar
@@ -113,7 +113,7 @@ export default function OpportunityCard({
             type="button"
             aria-pressed={isSaved}
             onClick={() => onToggleSave(opp)}
-            className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
               isSaved
                 ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
                 : 'border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200'
@@ -131,7 +131,7 @@ export default function OpportunityCard({
             type="button"
             disabled={notifying}
             onClick={() => onNotify(opp)}
-            className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
           >
             <Bell className="h-3.5 w-3.5" aria-hidden="true" />
             {notifying ? 'Sending...' : 'Remind via /api/notify'}

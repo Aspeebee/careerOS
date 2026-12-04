@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   adaptWeeklyPlan,
+  buildTrackerSuggestions,
   computeNextBestStep,
   computeRoadmapProgress,
+  getUpcomingApplicationReminders,
   validateChatRequest,
   validateInterviewEvalRequest,
   validateNotifyPayload,
@@ -215,5 +217,52 @@ describe('input validation helpers', () => {
         qaList: [{ id: 'iq-1', question: 'Tell me about yourself', answer: 'I like bio' }],
       }).valid
     ).toBe(true);
+  });
+});
+
+describe('Internships & Jobs tracker reminders and suggestions', () => {
+  it('computes upcoming non-offer reminders sorted soonest first and ignores invalid/past dates', () => {
+    const now = new Date('2026-12-04T10:00:00Z').getTime();
+    const apps = [
+      { id: 'offer-1', company: 'X', role: 'Intern', status: 'offer', deadline: '2026-12-10' },
+      { id: 'past-1', company: 'Y', role: 'Past', status: 'saved', deadline: '2026-11-20' },
+      { id: 'later', company: 'DST', role: 'Fellow', status: 'saved', deadline: '2026-12-28' },
+      { id: 'urgent', company: 'ISRO', role: 'YUVIKA', status: 'applied', deadline: '2026-12-12' },
+    ];
+    const reminders = getUpcomingApplicationReminders(apps, now, 30);
+    expect(reminders.map((r) => r.id)).toEqual(['urgent', 'later']);
+    expect(reminders[0].urgent).toBe(true);
+    expect(reminders[1].urgent).toBe(false);
+  });
+
+  it('builds tailored agent suggestions from interview, saved, applied, or empty tracker states', () => {
+    const now = new Date('2026-12-04T10:00:00Z').getTime();
+    expect(buildTrackerSuggestions({ stage: 'class10', applications: [] }, now)[0].ctaTab).toBe(
+      'opportunities'
+    );
+
+    const active = buildTrackerSuggestions(
+      {
+        stage: 'college',
+        chosenPath: { title: 'Backend Engineer' },
+        applications: [
+          { company: 'Zoho', role: 'SDE Intern', status: 'interview', deadline: '2026-12-20' },
+          { company: 'Razorpay', role: 'Summer Intern', status: 'saved', deadline: '2026-12-15' },
+        ],
+      },
+      now
+    );
+    expect(active[0].ctaTab).toBe('identity');
+    expect(active[0].title).toContain('Zoho');
+    expect(active[1].ctaTab).toBe('applications');
+    expect(active[1].title).toContain('Razorpay');
+
+    const weeklyFromTracker = adaptWeeklyPlan({
+      stage: 'class10',
+      applications: [
+        { company: 'DST', role: 'INSPIRE Fellow', status: 'saved', deadline: '2099-01-01' },
+      ],
+    });
+    expect(weeklyFromTracker.tasks).toHaveLength(3);
   });
 });

@@ -1,5 +1,5 @@
 import express from 'express';
-import { GEMINI_MODEL, hasGeminiKey } from '../config/gemini.js';
+import { getGeminiModel, hasGeminiKey } from '../config/gemini.js';
 import agentRoutes from './agentRoutes.js';
 import notifyRoutes from './notifyRoutes.js';
 import profileRoutes from './profileRoutes.js';
@@ -10,7 +10,7 @@ router.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'CareerOS API',
-    model: GEMINI_MODEL,
+    model: getGeminiModel(),
     geminiConfigured: hasGeminiKey(),
     timestamp: new Date().toISOString(),
   });

@@ -1,4 +1,37 @@
 const API_BASE = '/api';
+const TOKEN_STORAGE_KEY = 'careeros_profile_tokens_v1';
+
+function readTokenMap() {
+  try {
+    return JSON.parse(localStorage.getItem(TOKEN_STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+export function getStoredProfileToken(id) {
+  if (!id) return '';
+  return readTokenMap()[id] || '';
+}
+
+export function setStoredProfileToken(id, token) {
+  if (!id || !token) return;
+  try {
+    const map = readTokenMap();
+    map[id] = token;
+    localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function clearProfileTokenStorage() {
+  try {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export async function postJson(path, body) {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -13,10 +46,10 @@ export async function postJson(path, body) {
   return json;
 }
 
-export async function putJson(path, body) {
+export async function putJson(path, body, extraHeaders = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
     body: JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
@@ -26,13 +59,47 @@ export async function putJson(path, body) {
   return json;
 }
 
-export async function getJson(path) {
-  const res = await fetch(`${API_BASE}${path}`);
+export async function getJson(path, extraHeaders = {}) {
+  const res = await fetch(`${API_BASE}${path}`, { headers: { ...extraHeaders } });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(json.error || `Request failed (${res.status})`);
   }
   return json;
+}
+
+export async function deleteJson(path, extraHeaders = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'DELETE',
+    headers: { ...extraHeaders },
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json.error || `Request failed (${res.status})`);
+  }
+  return json;
+}
+
+export async function syncProfileGet(id) {
+  const token = getStoredProfileToken(id);
+  const headers = token ? { 'X-Profile-Token': token } : {};
+  return getJson(`/profile/${id}`, headers);
+}
+
+export async function syncProfilePut(id, profile) {
+  const token = getStoredProfileToken(id);
+  const headers = token ? { 'X-Profile-Token': token } : {};
+  const res = await putJson(`/profile/${id}`, { profile }, headers);
+  if (res?.editToken) {
+    setStoredProfileToken(id, res.editToken);
+  }
+  return res;
+}
+
+export async function syncProfileDelete(id) {
+  const token = getStoredProfileToken(id);
+  const headers = token ? { 'X-Profile-Token': token } : {};
+  return deleteJson(`/profile/${id}`, headers);
 }
 
 export async function streamAgentChat({

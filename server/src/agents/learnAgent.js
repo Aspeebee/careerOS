@@ -1,4 +1,4 @@
-import { formatProfileContext, runStructuredAgent } from '../config/gemini.js';
+import { formatProfileContext, getGeminiFlashModel, runStructuredAgent } from '../config/gemini.js';
 import { getFallbackSevenDayPlan } from '../data/learnPlanFallbacks.js';
 import { getFallbackQuiz } from '../data/learnQuizFallbacks.js';
 import { getFallbackProjects } from '../data/learnProjectFallbacks.js';
@@ -132,6 +132,7 @@ Each question must have 4 options, correctIndex (0-3), and a friendly explanatio
     systemInstruction: LEARN_SYSTEM_INSTRUCTION,
     prompt,
     schema: QUIZ_SCHEMA,
+    model: getGeminiFlashModel(),
     fallbackFactory: () => getFallbackQuiz(profile, skillName),
   });
 }

@@ -24,7 +24,7 @@ export default function ChatProposalCard({
         type="button"
         aria-expanded={whyOpen}
         onClick={onToggleWhy}
-        className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
+        className="mt-1 inline-flex min-h-[44px] items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
       >
         <HelpCircle className="h-3 w-3" aria-hidden="true" />
         Why this?
@@ -55,14 +55,14 @@ export default function ChatProposalCard({
             <button
               type="button"
               onClick={() => onAction(msg.id, msg.proposal, 'saveEdit', editedText)}
-              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+              className="min-h-[44px] rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
             >
               Save & Approve
             </button>
             <button
               type="button"
               onClick={onCancelEdit}
-              className="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] text-slate-700 dark:border-slate-700 dark:text-slate-200"
+              className="min-h-[44px] rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] text-slate-700 dark:border-slate-700 dark:text-slate-200"
             >
               Cancel
             </button>
@@ -73,7 +73,7 @@ export default function ChatProposalCard({
           <button
             type="button"
             onClick={() => onAction(msg.id, msg.proposal, 'approve')}
-            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
           >
             <Check className="h-3 w-3" aria-hidden="true" />
             Approve
@@ -81,7 +81,7 @@ export default function ChatProposalCard({
           <button
             type="button"
             onClick={() => onStartEdit(msg.id, msg.proposal.title)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <Edit3 className="h-3 w-3" aria-hidden="true" />
             Edit
@@ -89,7 +89,7 @@ export default function ChatProposalCard({
           <button
             type="button"
             onClick={() => onAction(msg.id, msg.proposal, 'skip')}
-            className="rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-200/60 dark:text-slate-300"
+            className="min-h-[44px] rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-200/60 dark:text-slate-300"
           >
             Skip
           </button>

@@ -8,6 +8,7 @@ const mockInteractionsCreate = vi.fn();
 
 let app;
 let setGeminiClient;
+let clearAgentCache;
 let tempDataDir;
 
 beforeAll(async () => {
@@ -17,6 +18,8 @@ beforeAll(async () => {
   process.env.GEMINI_API_KEY = 'mock-test-key';
   const geminiMod = await import('../server/src/config/gemini.js');
   setGeminiClient = geminiMod.setGeminiClient;
+  const cacheMod = await import('../server/src/utils/agentCache.js');
+  clearAgentCache = cacheMod.clearAgentCache;
   const appMod = await import('../server/src/index.js');
   app = appMod.default;
 });
@@ -30,6 +33,7 @@ afterAll(() => {
 
 beforeEach(() => {
   mockInteractionsCreate.mockReset();
+  clearAgentCache?.();
   process.env.GEMINI_API_KEY = 'mock-test-key';
   setGeminiClient({
     interactions: {
@@ -66,6 +70,10 @@ describe('CareerOS agent routes (Gemini mocked)', () => {
 
     expect(res.status).toBe(200);
     expect(mockInteractionsCreate).toHaveBeenCalledTimes(1);
+    expect(mockInteractionsCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ model: 'gemini-3.6-flash' }),
+      expect.objectContaining({ signal: expect.anything() })
+    );
     expect(res.body.meta.mode).toBe('live');
     expect(res.body.meta.agent).toBe('Discover Agent');
     expect(res.body.data.questionNumber).toBe(1);
@@ -180,9 +188,16 @@ describe('CareerOS agent routes (Gemini mocked)', () => {
     expect(res.status).toBe(200);
     expect(res.body.meta.mode).toBe('live');
     expect(res.body.data.weekNumber).toBe(2);
+    expect(mockInteractionsCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'gemini-3.6-flash',
+      }),
+      expect.objectContaining({ signal: expect.anything() })
+    );
+    expect(mockInteractionsCreate.mock.calls[0][0].tools).toBeUndefined();
   });
 
-  it('POST /api/agents/chat/stream validates empty input and streams SSE chunks', async () => {
+  it('POST /api/agents/chat/stream validates empty input and streams SSE chunks using Flash model', async () => {
     const badRes = await request(app).post('/api/agents/chat/stream').send({ message: '   ' });
     expect(badRes.status).toBe(400);
     expect(badRes.body.error).toContain('Please type a message');
@@ -207,9 +222,16 @@ describe('CareerOS agent routes (Gemini mocked)', () => {
     expect(okRes.text).toContain('Opportunity Agent');
     expect(okRes.text).toContain('Smart India Hackathon!');
     expect(okRes.text).toContain('event: done');
+    expect(mockInteractionsCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'gemini-3.6-flash',
+        stream: true,
+      }),
+      expect.objectContaining({ signal: expect.anything() })
+    );
   });
 
-  it('POST /api/agents/learn/quiz returns mocked 5-question quiz', async () => {
+  it('POST /api/agents/learn/quiz returns mocked 5-question quiz using Flash model and serves repeated requests from cache', async () => {
     mockInteractionsCreate.mockResolvedValueOnce({
       id: 'int-quiz',
       output_text: JSON.stringify({
@@ -233,6 +255,20 @@ describe('CareerOS agent routes (Gemini mocked)', () => {
     expect(res.status).toBe(200);
     expect(res.body.meta.mode).toBe('live');
     expect(res.body.data.skillName).toBe('Python Basics');
+    expect(mockInteractionsCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'gemini-3.6-flash',
+      }),
+      expect.objectContaining({ signal: expect.anything() })
+    );
+    expect(mockInteractionsCreate.mock.calls[0][0].tools).toBeUndefined();
+
+    const cachedRes = await request(app)
+      .post('/api/agents/learn/quiz')
+      .send({ profile: { name: 'Ananya' }, skillName: 'Python Basics' });
+    expect(cachedRes.status).toBe(200);
+    expect(cachedRes.body.meta.cached).toBe(true);
+    expect(mockInteractionsCreate).toHaveBeenCalledTimes(1);
   });
 
   it('POST /api/agents/opportunities passes google_search tool and returns grounding URLs', async () => {
@@ -271,7 +307,8 @@ describe('CareerOS agent routes (Gemini mocked)', () => {
     expect(mockInteractionsCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         tools: [{ type: 'google_search' }],
-      })
+      }),
+      expect.objectContaining({ signal: expect.anything() })
     );
     expect(res.body.data.isFallbackSample).toBe(false);
     expect(res.body.data.groundingSources).toEqual([
@@ -333,5 +370,99 @@ describe('CareerOS agent routes (Gemini mocked)', () => {
     expect(evalRes.status).toBe(200);
     expect(evalRes.body.data.overallScore).toBe(88);
     expect(evalRes.body.data.readinessBadge).toBe('Interview Ready');
+  });
+
+  it('POST /api/agents/learn/plan, learn/projects, and interview/start return mocked Gemini output', async () => {
+    mockInteractionsCreate
+      .mockResolvedValueOnce({
+        id: 'int-plan',
+        output_text: JSON.stringify({
+          skillName: 'Python Basics',
+          whyThisExplanation: 'Tailored to your goal',
+          sevenDayPlan: [
+            {
+              day: 1,
+              topic: 'Variables',
+              activity: 'Write a bio calculator',
+              duration: '30 mins',
+              freeResource: 'CS50P',
+              whyThis: 'Basics first',
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        id: 'int-proj',
+        output_text: JSON.stringify({
+          whyThisExplanation: 'Matched projects',
+          projects: [
+            {
+              id: 'p1',
+              title: 'DNA Analyzer',
+              difficulty: 'Beginner',
+              summary: 'Count GC content',
+              techStack: ['Python'],
+              steps: ['Read FASTA', 'Compute %'],
+              readmeOutline: '# DNA Analyzer',
+              whyThis: 'Bio + Coding',
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        id: 'int-start',
+        output_text: JSON.stringify({
+          interviewContext: 'Class 10 STEM',
+          questions: [
+            {
+              id: 'iq-1',
+              category: 'Motivation',
+              question: 'Why HealthTech?',
+              whatGoodLooksLike: 'Give a concrete example',
+            },
+          ],
+        }),
+      });
+
+    const planRes = await request(app)
+      .post('/api/agents/learn/plan')
+      .send({ profile: { name: 'Ananya' }, skillName: 'Python Basics' });
+    expect(planRes.status).toBe(200);
+    expect(planRes.body.data.sevenDayPlan).toHaveLength(1);
+
+    const projRes = await request(app)
+      .post('/api/agents/learn/projects')
+      .send({ profile: { name: 'Ananya' } });
+    expect(projRes.status).toBe(200);
+    expect(projRes.body.data.projects[0].title).toBe('DNA Analyzer');
+
+    const startRes = await request(app)
+      .post('/api/agents/identity/interview/start')
+      .send({ profile: { name: 'Ananya' } });
+    expect(startRes.status).toBe(200);
+    expect(startRes.body.data.questions[0].id).toBe('iq-1');
+  });
+
+  it('recovers cleanly with fallback JSON when Gemini returns malformed JSON or times out', async () => {
+    mockInteractionsCreate.mockResolvedValue({
+      id: 'int-malformed',
+      output_text: 'Sure! Here is your JSON: {broken json',
+    });
+
+    const malformedRes = await request(app)
+      .post('/api/agents/learn/quiz')
+      .send({ profile: { name: 'Ananya' }, skillName: 'Python Basics' });
+    expect(malformedRes.status).toBe(200);
+    expect(malformedRes.body.meta.mode).toBe('fallback');
+    expect(malformedRes.body.data.questions).toHaveLength(5);
+
+    mockInteractionsCreate.mockReset();
+    mockInteractionsCreate.mockRejectedValue(new Error('Request timeout after 12000ms'));
+    const timeoutRes = await request(app)
+      .post('/api/agents/opportunities')
+      .send({ profile: { name: 'Ananya', stage: 'class10' }, category: 'All' });
+    expect(timeoutRes.status).toBe(200);
+    expect(timeoutRes.body.meta.mode).toBe('fallback');
+    expect(timeoutRes.body.data.isFallbackSample).toBe(true);
   });
 });

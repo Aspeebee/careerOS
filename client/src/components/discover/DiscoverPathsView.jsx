@@ -41,7 +41,7 @@ export default function DiscoverPathsView({
         <button
           type="button"
           onClick={onRestart}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           {t.retake}
@@ -168,7 +168,7 @@ export default function DiscoverPathsView({
                   type="button"
                   aria-expanded={isWhyOpen}
                   onClick={() => onToggleWhy(pathItem.id)}
-                  className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <HelpCircle className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
@@ -189,9 +189,9 @@ export default function DiscoverPathsView({
                 <button
                   type="button"
                   onClick={() => onChoosePath(pathItem)}
-                  className={`w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                  className={`min-h-[44px] w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                     isSelected
-                      ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                      ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                       : 'bg-indigo-600 text-white hover:bg-indigo-700'
                   }`}
                 >
