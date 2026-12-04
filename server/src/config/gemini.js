@@ -9,13 +9,22 @@ export function hasGeminiKey() {
   return Boolean(key && key.trim() && key !== 'your_gemini_api_key_here');
 }
 
+export function resetGeminiClient() {
+  cachedClient = null;
+}
+
+export function setGeminiClient(client) {
+  cachedClient = client;
+}
+
 export function getGeminiClient() {
+  if (cachedClient) {
+    return cachedClient;
+  }
   if (!hasGeminiKey()) {
     return null;
   }
-  if (!cachedClient) {
-    cachedClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY.trim() });
-  }
+  cachedClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY.trim() });
   return cachedClient;
 }
 

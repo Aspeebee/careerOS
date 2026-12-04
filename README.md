@@ -90,6 +90,7 @@ flowchart TD
 ## 7. Tech Stack
 - **Frontend**: React 19, Vite 6, Tailwind CSS v4, Lucide Icons, Browser Web Speech API
 - **Backend**: Node.js 22+, Express 4, `@google/genai`, Multer, Express Rate Limit
+- **Testing**: Vitest 5, Supertest
 - **Deployment**: Docker + Google Cloud Run (serves API + built Vite SPA on `PORT`)
 
 ---
@@ -112,7 +113,27 @@ Open `http://localhost:5173`. Click **JUDGE MODE** in the top bar for an instant
 
 ---
 
-## 9. Google Cloud Run Deployment (Unauthenticated)
+## 9. Testing
+
+CareerOS includes automated unit tests and Express API route tests (with the Gemini SDK mocked so tests run fast and deterministically without an API key or network calls):
+
+```bash
+# Run all 29 unit + mocked API route tests
+npm test
+```
+
+What is covered:
+- **Unit tests (`tests/careerLogic.test.js`)**:
+  - **Next Best Step rules**: Progression across all 6 CareerOS stages (`discover` → `roadmap` → `learn` → `opportunities` → `identity` → `dashboard`).
+  - **Roadmap progress calculation**: Percentage rounding, deduplication, unknown ID filtering, and 0% / 100% bounds.
+  - **Weekly-plan adaptation**: Week increments on check-in notes, completed-task tracking, and English/Hindi/Telugu theme localization.
+  - **Input validation**: Profile ID sanitization, chat message bounds, `/api/notify` date/webhook validation, and mock interview payload checks.
+- **API route tests (`tests/api.test.js`)**:
+  - Exercises `/api/health`, `/api/agents/discover/*`, `/api/agents/roadmap`, `/api/agents/weekly-plan`, `/api/agents/chat/stream` (SSE), `/api/agents/learn/quiz`, `/api/agents/opportunities` (Google Search grounding tool + URLs), `/api/notify`, `/api/agents/identity/*`, and `/api/profile/:id` with Gemini mocked—including transient-error retry and double-failure fallback behavior.
+
+---
+
+## 10. Google Cloud Run Deployment (Unauthenticated)
 
 ```bash
 # Build & deploy directly from source using the included Dockerfile
@@ -128,7 +149,7 @@ Cloud Run injects `PORT=8080`, and `server/src/index.js` automatically serves bo
 
 ---
 
-## 10. Future Scope
+## 11. Future Scope
 - **Real-time Voice AI**: Full-duplex conversational career mentor in regional Indian languages using the Gemini Live API.
 - **WhatsApp Reminders via n8n**: Scheduled deadline nudges and weekly check-ins pushed straight to WhatsApp via `/api/notify`.
 - **Parent / Teacher / Counsellor View**: Shareable read-only progress summary so families can discuss Class 11–12 stream choices together.

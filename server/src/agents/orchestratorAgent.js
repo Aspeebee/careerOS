@@ -4,6 +4,7 @@ import {
   getGeminiClient,
   runStructuredAgent,
 } from '../config/gemini.js';
+import { adaptWeeklyPlan } from '../utils/careerLogic.js';
 
 const SPECIALIST_DESCRIPTIONS = {
   'Discover Agent':
@@ -93,89 +94,7 @@ const WEEKLY_PLAN_SCHEMA = {
 };
 
 function getFallbackWeeklyPlan(profile, checkInNote = '') {
-  const prevWeek = profile?.weeklyPlan?.weekNumber || 0;
-  const weekNumber = checkInNote ? prevWeek + 1 : Math.max(1, prevWeek || 1);
-  const pathTitle = profile?.chosenPath?.title || 'Your Chosen Career Path';
-  const isCollege = profile?.stage === 'college';
-  const completedCount = (profile?.completedMilestones || []).length;
-  const lang = profile?.language || 'English';
-
-  const adapted = checkInNote
-    ? `Adapted for Week ${weekNumber} after your check-in ("${checkInNote.slice(0, 80)}"). We adjusted pace to build momentum without overwhelm.`
-    : `Week ${weekNumber} Starter Plan tuned for ${pathTitle} (${completedCount} roadmap milestones completed).`;
-
-  const themeByLang = {
-    English: checkInNote
-      ? `Week ${weekNumber}: Steady Progress & Hands-On Proof`
-      : `Week ${weekNumber}: Build Foundation & First Small Win`,
-    Hindi: `सप्ताह ${weekNumber}: मज़बूत नींव और पहला प्रैक्टिकल प्रोजेक्ट`,
-    Telugu: `వారం ${weekNumber}: బలమైన పునాది & మొదటి ప్రాక్టికల్ విజయం`,
-  };
-
-  return {
-    weekNumber,
-    focusTheme: themeByLang[lang] || themeByLang.English,
-    adaptationNote: adapted,
-    nextBestStep:
-      completedCount === 0
-        ? {
-            title: 'Tick your first Roadmap milestone today',
-            description: `Start with a 20-minute Week 1 task for ${pathTitle} and mark it complete.`,
-            ctaTab: 'roadmap',
-            ctaLabel: 'Open Roadmap',
-            whyThis: 'Completing 1 small milestone builds immediate confidence and updates your CareerOS tracker.',
-          }
-        : {
-            title: 'Sharpen your #1 skill gap with a quick AI quiz',
-            description: 'Test your current level and get a 7-day free-resource study plan.',
-            ctaTab: 'learn',
-            ctaLabel: 'Open Learn + Build',
-            whyThis: `You already completed ${completedCount} milestone(s)—measuring skills now unlocks targeted projects.`,
-          },
-    tasks: [
-      {
-        id: `wk${weekNumber}-learn-1`,
-        category: 'learning',
-        title: isCollege
-          ? `Complete 3 practice exercises in ${profile?.skills?.[0]?.name || 'Python & Core Concepts'}`
-          : `Watch 2 free NCERT / Khan Academy / CS50P lessons on ${profile?.skills?.[0]?.name || 'Core Foundations'}`,
-        duration: '2 hrs total',
-        resource: 'Khan Academy / CS50P / NCERT (Free)',
-        whyThis: 'Short, focused study sessions prevent burnout alongside school/college classes.',
-      },
-      {
-        id: `wk${weekNumber}-proj-1`,
-        category: 'project',
-        title: checkInNote
-          ? 'Add 1 working feature or README improvement to your mini-project'
-          : `Create a tiny starter script or case-study note for ${pathTitle}`,
-        duration: '1.5 hrs',
-        resource: 'Google Colab / GitHub (Free)',
-        whyThis: 'Hands-on building turns theory into real portfolio evidence.',
-      },
-      {
-        id: `wk${weekNumber}-opp-1`,
-        category: 'opportunity',
-        title: isCollege
-          ? 'Bookmark 2 student hackathons or startup internships closing this month'
-          : 'Explore 1 beginner science/coding challenge (ATL / INSPIRE / Unstop)',
-        duration: '30 mins',
-        resource: 'CareerOS Opportunities Tab',
-        whyThis: 'Seeing real deadlines early helps you plan without last-minute panic.',
-      },
-    ],
-    suggestionForApproval: {
-      id: `prop-wk${weekNumber}`,
-      title: isCollege
-        ? 'Add "GitHub Portfolio README" as a weekly focus block'
-        : 'Dedicate 45 mins every Sunday to exploring entrance exam sample questions',
-      detail: isCollege
-        ? 'Spending 45 mins polishing one project README improves internship shortlisting.'
-        : 'Light, stress-free exposure to CUET / EAMCET / IAT style questions builds early familiarity.',
-      impactArea: 'Weekly Schedule',
-      whyThis: `Suggested based on your ${isCollege ? 'college' : 'Class 10'} stage and current progress (${completedCount} milestones done).`,
-    },
-  };
+  return adaptWeeklyPlan(profile, checkInNote);
 }
 
 export async function runWeeklyPlanAgent(profile, checkInNote = '') {

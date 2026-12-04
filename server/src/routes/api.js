@@ -13,6 +13,12 @@ import {
 } from '../agents/identityAgent.js';
 import { getStoredProfile, saveStoredProfile } from '../storage/profileStore.js';
 import { GEMINI_MODEL, hasGeminiKey } from '../config/gemini.js';
+import {
+  validateChatRequest,
+  validateInterviewEvalRequest,
+  validateNotifyPayload,
+  validateProfileId,
+} from '../utils/careerLogic.js';
 
 const router = express.Router();
 const upload = multer({
@@ -75,13 +81,21 @@ router.post('/agents/roadmap', aiLimiter, async (req, res) => {
 
 // Profile persistence
 router.get('/profile/:id', (req, res) => {
-  const profile = getStoredProfile(req.params.id);
+  const idCheck = validateProfileId(req.params.id);
+  if (!idCheck.valid) {
+    return res.status(400).json({ error: idCheck.error });
+  }
+  const profile = getStoredProfile(idCheck.value);
   res.json({ profile });
 });
 
 router.put('/profile/:id', (req, res) => {
+  const idCheck = validateProfileId(req.params.id);
+  if (!idCheck.valid) {
+    return res.status(400).json({ error: idCheck.error });
+  }
   try {
-    const saved = saveStoredProfile(req.params.id, req.body?.profile || {});
+    const saved = saveStoredProfile(idCheck.value, req.body?.profile || {});
     res.json({ ok: true, profile: saved });
   } catch (err) {
     console.error('Save profile error:', err);
@@ -103,6 +117,11 @@ router.post('/agents/weekly-plan', aiLimiter, async (req, res) => {
 
 // Streaming Orchestrator Chat (SSE)
 router.post('/agents/chat/stream', aiLimiter, async (req, res) => {
+  const chatCheck = validateChatRequest(req.body);
+  if (!chatCheck.valid) {
+    return res.status(400).json({ error: chatCheck.error });
+  }
+
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
@@ -113,13 +132,9 @@ router.post('/agents/chat/stream', aiLimiter, async (req, res) => {
   };
 
   try {
-    const { message = '', history = [], profile = {} } = req.body || {};
-    if (!message.trim()) {
-      sendEvent('error', { error: 'Please type a message.' });
-      return res.end();
-    }
+    const { history = [], profile = {} } = req.body || {};
     await streamOrchestratorChat({
-      message,
+      message: chatCheck.message,
       history,
       profile,
       onEvent: sendEvent,
@@ -197,22 +212,21 @@ router.get('/notify', (_req, res) => {
 });
 
 router.post('/notify', async (req, res) => {
-  const {
-    studentName = 'Student',
-    channel = 'n8n-whatsapp',
-    opportunityId = '',
-    opportunityTitle = '',
-    deadline = '',
-    sourceUrl = '',
-    reminderNote = '',
-    webhookUrl = '',
-  } = req.body || {};
-
-  if (!opportunityTitle || !deadline) {
-    return res.status(400).json({
-      error: 'opportunityTitle and deadline are required.',
-    });
+  const check = validateNotifyPayload(req.body);
+  if (!check.valid) {
+    return res.status(400).json({ error: check.error });
   }
+
+  const {
+    studentName,
+    channel,
+    opportunityId,
+    opportunityTitle,
+    deadline,
+    sourceUrl,
+    reminderNote,
+    webhookUrl,
+  } = check.value;
 
   const eventPayload = {
     event: 'careeros.opportunity.reminder',
@@ -233,7 +247,7 @@ router.post('/notify', async (req, res) => {
   let forwarded = false;
   let forwardStatus = 'queued_locally';
 
-  if (webhookUrl && /^https?:\/\//i.test(webhookUrl)) {
+  if (webhookUrl) {
     try {
       const hookRes = await fetch(webhookUrl, {
         method: 'POST',
@@ -300,9 +314,13 @@ router.post('/agents/identity/interview/start', aiLimiter, async (req, res) => {
 });
 
 router.post('/agents/identity/interview/evaluate', aiLimiter, async (req, res) => {
+  const evalCheck = validateInterviewEvalRequest(req.body);
+  if (!evalCheck.valid) {
+    return res.status(400).json({ error: evalCheck.error });
+  }
   try {
-    const { profile = {}, qaList = [] } = req.body || {};
-    const result = await runMockInterviewEvaluate(profile, qaList);
+    const { profile = {} } = req.body || {};
+    const result = await runMockInterviewEvaluate(profile, evalCheck.qaList);
     res.json(result);
   } catch (err) {
     console.error('Mock interview eval error:', err);

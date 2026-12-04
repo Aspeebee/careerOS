@@ -9,9 +9,12 @@
     "dev:client": "npm --prefix client run dev",
     "dev": "concurrently -n API,WEB -c cyan,green \"npm run dev:server\" \"npm run dev:client\"",
     "build": "npm --prefix client run build",
-    "start": "npm --prefix server run start"
+    "start": "npm --prefix server run start",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }
