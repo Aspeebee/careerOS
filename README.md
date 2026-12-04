@@ -6,21 +6,42 @@ CareerOS is an end-to-end personal AI career companion designed for students in 
 
 ---
 
-## 1. The Problem
+## 1. Chosen Vertical & Target Persona
 
-After Class 10 (and during college) in India, millions of students ask:
+CareerOS targets **students in India transitioning after Class 10** as its primary vertical, with a built-in **College Student** mode for internships, projects, and placements:
+
+- **Primary Persona (Class 10 Student)**: 15–16-year-old students deciding between Indian senior-secondary streams (**MPC**, **BiPC**, **MEC**, **CEC**, **Diploma**) and entrance tracks (**JEE**, **NEET**, **CUET UG**, **EAMCET**, **IISER IAT**, **UCEED**), often overwhelmed by generic blogs or expensive counselling upsells.
+- **Showcase Persona (Judge Mode)**: _Ananya_, a Class 10 student in Hyderabad balancing Biology + Python coding, loaded with 10 Discovery Q&As, 4/9 roadmap milestones (`44%`), a scored Python quiz (`5/5`), a Week 2 adapted plan, and an INSPIRE Awards — MANAK opportunity.
+- **Secondary Mode (College Student)**: Tailors prompts, skill-gap tracks, projects, and opportunities toward college internships, GitHub portfolios, and entry-level placements.
+
+## 2. The Problem & Solution
+
+After Class 10 (and during college) in India, students ask:
 
 > _"I don't know what career to choose, what to study, which skills to learn, which projects to build, which hackathons to join, where to find internships, or how to get my first job."_
 
-Existing career portals give generic PDFs, static blogs, or expensive counselling upsells—leaving 15-year-olds overwhelmed by MPC/BiPC/MEC/CEC/Diploma choices, JEE/NEET/CUET/EAMCET exams, and scattered deadlines.
+**CareerOS** solves this as a single, stateful companion powered by **1 Orchestrator Agent** and **5 Specialist Gemini Agents**. Every request carries the full student profile (stage, language, interests, strengths, chosen path, skill levels, quiz scores, completed milestones, saved opportunities, and weekly progress) so guidance stays continuous across stages.
 
-## 2. The Solution
+## 3. Approach and Decision Logic
 
-**CareerOS** acts as a single, stateful AI companion powered by **1 Orchestrator Agent** and **5 Specialist Gemini Agents**. Every call receives the full `STUDENT PROFILE` (stage, language, interests, strengths, chosen path, skill levels, quiz scores, completed milestones, saved opportunities, and weekly progress) so every recommendation stays deeply personal and actionable.
+- **Orchestrator + Specialist Agents (`server/src/agents/`)**: `orchestratorAgent` routes chat intents and coordinates weekly check-ins, while 5 specialist modules handle Discovery (`discoverAgent`), Timeline Roadmaps (`roadmapAgent`), Skill/Quiz/Project learning (`learnAgent`), Grounded Opportunities (`opportunityAgent`), and Resume/Mock Interviews (`identityAgent`).
+- **Deterministic Progress & Next Best Step (`server/src/utils/careerLogic.js`)**:
+  - `computeNextBestStep(profile)` chooses one priority action sequentially across stages: `discover` (no `chosenPath`) → `roadmap` (0 completed milestones) → `learn` (0 recorded `quizScores`) → `opportunities` (0 `savedOpportunities`) → `identity` (no resume review or mock interview) → `dashboard` (ongoing weekly progression).
+  - `computeRoadmapProgress(roadmap, completedMilestones)` deduplicates and counts valid completed milestone IDs across `shortTerm`, `midTerm`, and `longTerm` horizons to drive the SVG progress ring.
+  - `buildAdaptedWeeklyPlan(profile, checkInNote)` increments `weekNumber` on check-ins and personalizes tasks and localized themes (`English`, `Hindi`, `Telugu`).
+- **Human-in-Control & Transparency**: Every stage card offers expandable **"Why this?"** reasoning, and weekly proposals require explicit **Approve / Edit / Skip** student confirmation before updating tasks.
+- **Resilience (`server/src/config/gemini.js`)**: AI calls retry once after `400 ms` on transient failure and fall back to structured schema-valid datasets so no UI screen breaks offline or under quota errors.
+
+## 4. Assumptions
+
+- **Single-User Session Model**: Opens without login; student state is stored in browser `localStorage` under a `crypto.randomUUID()` ID and debounced-synced to `server/data/profiles.json` for local/single-instance persistence.
+- **Language Coverage**: `client/src/utils/i18n.js` translates key UI chrome, onboarding prompts, and localized weekly themes into **English**, **Hindi**, and **Telugu**, while offline fallback datasets default to English and Web Speech API voice input depends on browser support (Chrome/Edge).
+- **API Key & Fallback Mode**: Live Gemini responses and Google Search opportunity grounding require a server-side `GEMINI_API_KEY`; without it, CareerOS runs end-to-end using deterministic fallbacks and `server/data/sampleOpportunities.json`.
+- **Notifications**: `POST /api/notify` dispatches reminder payloads only when given a valid `http:` or `https:` `webhookUrl` (for example, an n8n webhook) and a valid deadline date.
 
 ---
 
-## 3. Multi-Agent Architecture
+## 5. Multi-Agent Architecture
 
 ```mermaid
 flowchart TD
@@ -39,7 +60,7 @@ flowchart TD
 
 ---
 
-## 4. Key Features (End-to-End)
+## 6. Key Features (End-to-End)
 
 1. **Multilingual & Voice-First Discovery (Stage 1)**:
    - English, Hindi (`हिन्दी`), and Telugu (`తెలుగు`) across AI outputs and UI.
@@ -67,7 +88,7 @@ flowchart TD
 
 ---
 
-## 5. How Gemini & Grounding Are Used
+## 7. How Gemini & Grounding Are Used
 
 - **SDK & Model**: `@google/genai` (`>= 3.5.0`) calling `gemini-4-hydrogen` via `ai.interactions.create(...)` from the Express backend (`GEMINI_API_KEY` never leaves the server).
 - **Structured Output**: Every non-chat specialist agent enforces strict JSON schemas via `response_format: { type: 'text', mime_type: 'application/json', schema }`.
@@ -77,7 +98,7 @@ flowchart TD
 
 ---
 
-## 6. Feature Mapping to the 8 CareerOS Blocks
+## 8. Feature Mapping to the 8 CareerOS Blocks
 
 | CareerOS Block                      | Implemented Features                                                                                                              |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -92,19 +113,68 @@ flowchart TD
 
 ---
 
-## 7. Tech Stack
+## 9. Tech Stack
 
 - **Frontend**: React 19, Vite 6, Tailwind CSS v4, Lucide Icons, Browser Web Speech API
-- **Backend**: Node.js 22+, Express 4, `@google/genai`, Multer, Express Rate Limit
-- **Testing**: Vitest 5, Supertest
+- **Backend**: Node.js 22+, Express 4, `@google/genai`, Helmet, Zod, Multer 2, Express Rate Limit
+- **Code Quality & Testing**: ESLint 9, Prettier, Vitest 5, Supertest, React Testing Library, `vitest-axe`
 - **Deployment**: Docker + Google Cloud Run (serves API + built Vite SPA on `PORT`)
 
 ---
 
-## 8. Local Setup
+## 10. Security
+
+Implemented controls (also documented in [SECURITY.md](./SECURITY.md)):
+
+- **Server-Only Secrets**: `GEMINI_API_KEY` is read exclusively in `server/src/config/gemini.js`; `.env` files are gitignored and never exposed to `client/`.
+- **HTTP Headers & Origin Allowlist (`server/src/index.js`)**: `helmet` applies CSP (`'self'` script/connect directives), `X-Content-Type-Options: nosniff`, `X-Frame-Options`, and `Referrer-Policy`; `cors` restricts browser origins to `ALLOWED_ORIGINS`, local dev/Cloud Run origins, and Vercel app domains (`403 CORS_FORBIDDEN` otherwise).
+- **Schema, Path & Upload Validation (`server/src/utils/schemas.js`)**: Every `POST` and `PUT` route validates input with `zod`; profile IDs must match `^[a-zA-Z0-9_-]+$` (`1–64` chars, generated with `crypto.randomUUID()`) to prevent path traversal; JSON bodies are capped at `1mb`. Resume uploads (`multer.memoryStorage()`) enforce a `5 MB` limit (`413`) and allow only PDF, PNG, JPEG, WebP, and plain text (`400`).
+- **Rate Limiting & Error Handling (`server/src/middleware/errorHandler.js`)**: Enforces `120` req/min globally on `/api` and `35` req/min on AI specialist routes (`429 RATE_LIMIT_EXCEEDED`), with one centralized error handler returning `{ error, code }` JSON across routes.
+
+---
+
+## 11. Accessibility
+
+- **Dynamic Document Language & Focus Flow (`client/src/App.jsx`)**: Switching between English, Hindi, and Telugu updates `<html lang>` (`en`, `hi`, `te`); a `"Skip to main content"` link jumps to `#main-content`; changing views moves keyboard focus to the current main `<h1>`.
+- **Keyboard, Contrast & Motion (`client/src/index.css`)**: Enforces visible `:focus-visible` outlines (`2px solid #4f46e5`), WCAG AA text contrast in light and dark modes, native form labels (`Language`, `Stage`, inputs), `aria-live="polite"` regions on agent status, progress updates, and streaming chat, plus `@media (prefers-reduced-motion: reduce)` support.
+- **Automated Checks**: Verified with `vitest-axe` (`tests/a11y.test.jsx`) across landing, discovery, dashboard, roadmap, and shell screens.
+
+---
+
+## 12. Project Structure
+
+```text
+├── .github/workflows/ci.yml      # GitHub Actions: ESLint, Vitest, Vite build
+├── client/                       # React 19 + Vite 6 + Tailwind v4 SPA
+│   ├── src/
+│   │   ├── App.jsx               # Main workspace state, skip link, heading focus & lang sync
+│   │   ├── data/                 # Judge Mode demo profile & pre-populated roadmap
+│   │   ├── utils/                # API fetch/SSE client & EN/HI/TE i18n strings
+│   │   └── components/           # Stage views + modular subcomponents (chat, dashboard,
+│   │                             # discover, identity, learn, opportunities, roadmap)
+├── server/                       # Node.js + Express 4 backend
+│   ├── data/sampleOpportunities.json
+│   └── src/
+│       ├── index.js              # Helmet, CORS allowlist, rate limiters, SPA static serve
+│       ├── config/               # Centralized limits (constants.js) & Gemini client (gemini.js)
+│       ├── agents/               # Orchestrator + 5 specialist agents
+│       ├── data/                 # Offline fallback datasets & adaptive Q&A bank
+│       ├── middleware/           # AppError, asyncHandler & consistent errorHandler
+│       ├── routes/               # Modular agent, profile & notify Express routers
+│       ├── storage/              # Local JSON profile persistence (profileStore.js)
+│       └── utils/                # Pure decision logic (careerLogic.js) & Zod schemas (schemas.js)
+├── tests/                        # Vitest unit, API, security, RTL & vitest-axe suites
+├── Dockerfile                    # Cloud Run container (API + built client)
+├── SECURITY.md                   # Security control inventory
+└── vitest.config.mjs             # Test & V8 coverage configuration
+```
+
+---
+
+## 13. Local Setup
 
 ```bash
-# 1. Install all dependencies
+# 1. Install all dependencies (root, server, client)
 npm run install:all
 
 # 2. Configure environment variables (optional for fallback mode; required for live Gemini)
@@ -119,12 +189,15 @@ Open `http://localhost:5173`. Click **JUDGE MODE** in the top bar for an instant
 
 ---
 
-## 9. Testing
+## 14. Testing
 
-CareerOS includes **32 automated tests** (17 unit tests + 15 Express API route tests with the Gemini SDK mocked so tests run fast and deterministically without an API key or network calls), plus a GitHub Actions CI workflow (`.github/workflows/ci.yml`) that runs `npm ci`, `npm test`, and `npm run build`:
+CareerOS includes **42 automated tests across 5 files** (unit logic, mocked Express API routes, security validation/limits, React Testing Library component interactions, and `vitest-axe` accessibility scans), enforced in CI (`.github/workflows/ci.yml`) alongside `npm run lint` and `npm run build`:
 
 ```bash
-# Run all 32 unit + mocked API route tests
+# Lint & format check
+npm run lint
+
+# Run all 42 tests
 npm test
 
 # Run tests with V8 coverage report
@@ -133,25 +206,24 @@ npm run test:coverage
 
 What is covered:
 
-- **Unit tests (`tests/careerLogic.test.js` — 17 tests)**:
-  - **Next Best Step rules**: Progression across all 6 CareerOS stages (`discover` → `roadmap` → `learn` → `opportunities` → `identity` → `dashboard`).
-  - **Roadmap progress calculation**: Percentage rounding, deduplication, unknown ID filtering, and 0% / 100% bounds.
-  - **Weekly-plan adaptation**: Week increments on check-in notes, completed-task tracking, and English/Hindi/Telugu theme localization.
-  - **Input validation**: Profile ID sanitization, chat message bounds, `/api/notify` date/webhook validation, and mock interview payload checks.
-- **API route tests (`tests/api.test.js` — 15 tests)**:
-  - Exercises `/api/health`, `/api/agents/discover/*`, `/api/agents/roadmap`, `/api/agents/weekly-plan`, `/api/agents/chat/stream` (SSE), `/api/agents/learn/quiz`, `/api/agents/opportunities` (Google Search grounding tool + URLs), `/api/notify`, `/api/agents/identity/*`, and `/api/profile/:id` (isolated temp directory so `server/data` stays clean) with Gemini mocked.
-  - Verifies transient-error retry, double-failure fallback behavior, `400` validation on missing/malformed payloads across agent routes, path-traversal rejection on `/api/profile/:id`, `400`/`413` rejections on invalid or >5 MB resume uploads, and `429` rate limiting after 35 AI requests/minute.
+- **Unit tests (`tests/careerLogic.test.js` — 17 tests)**: `computeNextBestStep` across all 6 stages, `computeRoadmapProgress` rounding/deduplication/bounds, `buildAdaptedWeeklyPlan` check-in progression & EN/HI/TE localization, and input/URL/profile-ID validation.
+- **Agent API route tests (`tests/apiAgents.test.js` — 9 tests)**: Exercises `/api/health`, `/api/agents/discover/*`, `/api/agents/roadmap`, `/api/agents/weekly-plan`, `/api/agents/chat/stream` (SSE), `/api/agents/learn/quiz`, `/api/agents/opportunities` (Google Search grounding + source URLs), `/api/notify`, and `/api/agents/identity/*` with Gemini mocked (including transient retry and double-failure fallback).
+- **Security & API guard tests (`tests/apiSecurity.test.js` — 6 tests)**: Verifies Helmet headers and CORS allowlist (`403` for disallowed origin), `400` Zod validation errors across routes, `/api/profile/:id` round-trip in an isolated temp file + path-traversal rejection, `400`/`413` rejections on invalid/oversized resume uploads, and `429` rate limiting after 35 AI requests/minute.
+- **Frontend UI tests (`tests/frontend.test.jsx` — 5 tests)**: Tests the `DashboardStage` Next Best Step card (CTA navigation, expandable `Why this?`, empty-path CTA), `ProgressRing` & `RoadmapStage` milestone toggling (`4/9` → `44%`), and `App` language switcher (`English` → `Hindi` → `Telugu` updating `<html lang>` and copy).
+- **Accessibility tests (`tests/a11y.test.jsx` — 5 tests)**: Runs `vitest-axe` with zero violations on `LandingView`, `DiscoverStage`, `DashboardStage`, `RoadmapStage`, and the full `App` shell.
 
 ### Observed Coverage (`npm run test:coverage`)
 
-- **Overall (`server/src/`)**: `59.82%` Statements · `58.51%` Functions · `60.03%` Lines
-- **`utils/careerLogic.js`**: `96.51%` Statements · `100%` Functions · `96.42%` Lines
-- **`storage/profileStore.js`**: `81.48%` Statements · `100%` Functions · `81.48%` Lines
-- **`routes/api.js`**: `71.26%` Statements · `80.95%` Functions · `70.65%` Lines
+- **All `server/src/` files**: `62.36%` Statements · `41.95%` Branches · `59.40%` Functions · `62.79%` Lines
+- **`utils/schemas.js`**: `95.45%` Statements · `66.66%` Functions · `95.45%` Lines
+- **`utils/careerLogic.js`**: `84.88%` Statements · `91.66%` Functions · `84.52%` Lines
+- **`middleware/errorHandler.js`**: `90.00%` Statements · `100%` Functions · `90.00%` Lines
+- **`routes/`**: `83.16%` Statements · `80.95%` Functions · `83.00%` Lines (`profileRoutes.js` & `api.js`: `100%`)
+- **`storage/profileStore.js`**: `80.00%` Statements · `100%` Functions · `82.75%` Lines
 
 ---
 
-## 10. Google Cloud Run Deployment (Unauthenticated)
+## 15. Google Cloud Run Deployment (Unauthenticated)
 
 ```bash
 # Build & deploy directly from source using the included Dockerfile
@@ -167,7 +239,7 @@ Cloud Run injects `PORT=8080`, and `server/src/index.js` automatically serves bo
 
 ---
 
-## 11. Future Scope
+## 16. Future Scope
 
 - **Real-time Voice AI**: Full-duplex conversational career mentor in regional Indian languages using the Gemini Live API.
 - **WhatsApp Reminders via n8n**: Scheduled deadline nudges and weekly check-ins pushed straight to WhatsApp via `/api/notify`.
