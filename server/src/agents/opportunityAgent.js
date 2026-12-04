@@ -25,7 +25,10 @@ const OPPORTUNITIES_SCHEMA = {
         type: 'object',
         properties: {
           id: { type: 'string' },
-          category: { type: 'string', enum: ['Hackathon', 'Internship', 'Scholarship', 'Workshop'] },
+          category: {
+            type: 'string',
+            enum: ['Hackathon', 'Internship', 'Scholarship', 'Workshop'],
+          },
           title: { type: 'string' },
           organizer: { type: 'string' },
           eligibility: { type: 'string' },
@@ -79,6 +82,13 @@ function loadSampleOpportunities(profile, categoryFilter = 'All') {
   };
 }
 
+/**
+ * Searches for upcoming Indian hackathons, internships, scholarships, and workshops using
+ * Gemini Google Search grounding, falling back to a labelled sample JSON dataset on failure.
+ * @param {object} profile Full student profile
+ * @param {string} [categoryFilter='All'] Category filter ('All' | 'Hackathon' | 'Internship' | 'Scholarship' | 'Workshop')
+ * @returns {Promise<{data: object, meta: object}>} Grounded or fallback opportunities payload
+ */
 export async function runOpportunityAgent(profile, categoryFilter = 'All') {
   const today = new Date().toISOString().slice(0, 10);
   const prompt = `${formatProfileContext(profile)}

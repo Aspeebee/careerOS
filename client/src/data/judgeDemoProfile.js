@@ -1,3 +1,5 @@
+import { JUDGE_ROADMAP_DATA } from './judgeRoadmapData';
+
 export const JUDGE_DEMO_PROFILE = {
   id: 'ananya-judge-demo',
   name: 'Ananya',
@@ -8,11 +10,23 @@ export const JUDGE_DEMO_PROFILE = {
   interests: ['Biology & Life Sciences', 'Python & Coding', 'HealthTech AI'],
   strengths: ['Curiosity', 'Structured Thinking', 'Self-Driven Learning'],
   qaHistory: [
-    { questionNumber: 1, question: 'Favorite subjects?', answer: 'Biology & Life Sciences and Coding' },
-    { questionNumber: 2, question: 'What do friends ask help for?', answer: 'Explaining science & fixing apps' },
+    {
+      questionNumber: 1,
+      question: 'Favorite subjects?',
+      answer: 'Biology & Life Sciences and Coding',
+    },
+    {
+      questionNumber: 2,
+      question: 'What do friends ask help for?',
+      answer: 'Explaining science & fixing apps',
+    },
     { questionNumber: 3, question: 'Real-world problem to solve?', answer: 'Healthcare & Biotech' },
     { questionNumber: 4, question: 'Free Saturday afternoon?', answer: 'Coding or experimenting' },
-    { questionNumber: 5, question: 'Comfort with Maths?', answer: 'Comfortable with regular effort' },
+    {
+      questionNumber: 5,
+      question: 'Comfort with Maths?',
+      answer: 'Comfortable with regular effort',
+    },
     { questionNumber: 6, question: 'Stream interest after 10th?', answer: 'BiPC + Maths / Coding' },
     { questionNumber: 7, question: 'Ideal work environment?', answer: 'Tech / Innovation Lab' },
     { questionNumber: 8, question: 'Exams vs Portfolio?', answer: 'Mix of both' },
@@ -47,8 +61,10 @@ export const JUDGE_DEMO_PROFILE = {
       title: 'Full-Stack & Applied AI Developer',
       tagline: 'Build web apps and practical AI tools used by millions in India',
       matchPercent: 88,
-      whyFitsYou: 'Your curiosity for building things and tech puzzles makes software + AI a strong fit.',
-      futureScope: 'India’s digital infrastructure creates strong demand for builders who ship real apps.',
+      whyFitsYou:
+        'Your curiosity for building things and tech puzzles makes software + AI a strong fit.',
+      futureScope:
+        'India’s digital infrastructure creates strong demand for builders who ship real apps.',
       salaryRangeIndia: '₹5–12 LPA starting; ₹18–40+ LPA as a senior builder',
       emergingAlternative: 'AI Product Builder or Indie SaaS Maker',
       streamGuidance: {
@@ -85,125 +101,7 @@ export const JUDGE_DEMO_PROFILE = {
     tagline: 'Combine Biology with Coding to build smart healthcare & genomics tools',
     matchPercent: 95,
   },
-  roadmap: {
-    pathTitle: 'Bioinformatics & HealthTech AI Engineer',
-    overview:
-      'A practical Class 11–12 & beyond action map to grow into Bioinformatics & HealthTech AI Engineer using free Indian & global resources.',
-    whyThisExplanation:
-      'Built specifically for your Class 10 transition combining Biology curiosity with practical coding & data skills.',
-    shortTerm: [
-      {
-        id: 'st-1',
-        title: 'Lock Class 11 subjects (PCMB or BiPC + Python self-study)',
-        description: 'Talk with parents & teachers about keeping Biology + Maths/CS options open.',
-        timeframe: 'Week 1–2',
-        freeResource: 'Rosalind.info & NCERT Class 11 Biology / CS (free PDF)',
-        whyThis: 'Early subject + tool alignment prevents last-minute stream regret.',
-      },
-      {
-        id: 'st-2',
-        title: 'Complete Python basics (variables, loops, lists, functions)',
-        description: 'Spend 30 mins/day writing small scripts analyzing DNA base counts.',
-        timeframe: 'Week 2–4',
-        freeResource: 'CS50P / freeCodeCamp Python (YouTube, free)',
-        whyThis: 'Python is the #1 language used in both AI and modern biology labs.',
-      },
-      {
-        id: 'st-3',
-        title: 'Create your GitHub profile & upload your first script',
-        description: 'Publish a simple DNA GC-content calculator with a clean README.',
-        timeframe: 'Week 4',
-        freeResource: 'GitHub Skills Interactive Course (free)',
-        whyThis: 'Proof of work matters for internships, hackathons, and college admissions.',
-      },
-    ],
-    midTerm: [
-      {
-        id: 'mt-1',
-        title: 'Master core foundations via NCERT & Khan Academy',
-        description: 'Focus deeply on Genetics, Cell Biology, and Probability/Statistics.',
-        timeframe: 'Month 2–4',
-        freeResource: 'Khan Academy Biology + Diksha Portal (free)',
-        whyThis: 'Strong fundamentals make entrance exams and real projects 10x easier.',
-      },
-      {
-        id: 'mt-2',
-        title: 'Build a HealthTech mini-project with open datasets',
-        description: 'Analyze a public health or genomics CSV dataset and visualize trends.',
-        timeframe: 'Month 4–5',
-        freeResource: 'Kaggle Datasets + Google Colab (free)',
-        whyThis: 'Turns passive textbook reading into a real portfolio artifact.',
-      },
-      {
-        id: 'mt-3',
-        title: 'Enter a beginner student hackathon or science challenge',
-        description: 'Team up with 2–3 classmates for ATL Tinkerfest, INSPIRE, or SIH Junior.',
-        timeframe: 'Month 5–6',
-        freeResource: 'ATL / MyGov / Unstop Student Challenges (free)',
-        whyThis: 'Teaches teamwork, pitching, and confidence under friendly deadlines.',
-      },
-    ],
-    longTerm: [
-      {
-        id: 'lt-1',
-        title: 'Prepare strategically for IISER IAT, CUET UG, or EAMCET',
-        description: 'Practice weekly mock tests using past papers without burning out.',
-        timeframe: 'Year 1–2',
-        freeResource: 'NTA Abhyas App & IISER Official Past Papers (free)',
-        whyThis: 'Opens admission to India’s top interdisciplinary science & tech institutes.',
-      },
-      {
-        id: 'lt-2',
-        title: 'Earn an NPTEL / SWAYAM Bioinformatics certification',
-        description: 'Finish an 8-week IIT-taught course on Computational Biology.',
-        timeframe: 'Year 2',
-        freeResource: 'NPTEL / SWAYAM (free video lectures)',
-        whyThis: 'Recognized across Indian universities and resumes.',
-      },
-      {
-        id: 'lt-3',
-        title: 'Ship a capstone HealthTech AI project on GitHub',
-        description: 'Publish an AI-assisted health or genomics tool with a short demo video.',
-        timeframe: 'Year 2–3',
-        freeResource: 'Hugging Face Spaces & GitHub Pages (free)',
-        whyThis: 'Directly demonstrates readiness for internships and first jobs.',
-      },
-    ],
-    certifications: [
-      {
-        name: 'Bioinformatics: Algorithms & Applications',
-        provider: 'NPTEL (IIT Madras / SWAYAM)',
-        cost: 'Free to learn',
-        whyUseful: 'Respected across Indian colleges and biotech labs.',
-      },
-      {
-        name: 'CS50’s Introduction to Programming with Python',
-        provider: 'HarvardX (OpenCourseWare)',
-        cost: 'Free',
-        whyUseful: 'Builds rock-solid coding confidence from scratch.',
-      },
-    ],
-    coreSkills: [
-      { name: 'Python Basics', currentLevel: 3, targetLevel: 4, category: 'Technical' },
-      { name: 'Biology Foundations', currentLevel: 3, targetLevel: 5, category: 'Domain' },
-      { name: 'Data Analysis', currentLevel: 2, targetLevel: 4, category: 'Technical' },
-      { name: 'Git & GitHub', currentLevel: 2, targetLevel: 3, category: 'Portfolio' },
-    ],
-    alternativePathways: [
-      {
-        title: 'Biomedical Data Scientist / Clinical AI Specialist',
-        streamOrDegree: 'MPC → B.Tech CS/AI + HealthTech electives',
-        whenToConsider: 'If you discover you love coding & math slightly more than wet-lab biology.',
-        whyThis: 'Gives full software flexibility while working in healthcare.',
-      },
-      {
-        title: 'Biotechnology Research & Genetics Specialist',
-        streamOrDegree: 'BiPC → B.Sc / B.Tech Biotechnology or IISER BS-MS',
-        whenToConsider: 'If you prefer lab experiments and genetics over daily software coding.',
-        whyThis: 'Focuses deeply on life sciences.',
-      },
-    ],
-  },
+  roadmap: JUDGE_ROADMAP_DATA,
   completedMilestones: ['st-1', 'st-2', 'st-3', 'mt-1'],
   skills: [
     { name: 'Python Basics', currentLevel: 4, targetLevel: 4, category: 'Technical' },
@@ -260,7 +158,8 @@ export const JUDGE_DEMO_PROFILE = {
     suggestionForApproval: {
       id: 'prop-judge-wk2',
       title: 'Try a 5-question Mock Interview on your DNA Explorer project',
-      detail: 'Practicing how you explain your project boosts confidence for INSPIRE & ATL pitches.',
+      detail:
+        'Practicing how you explain your project boosts confidence for INSPIRE & ATL pitches.',
       impactArea: 'Interview Readiness',
       whyThis: 'You already have a working project—now learn to pitch it clearly in 60 seconds.',
     },
@@ -298,7 +197,8 @@ export const JUDGE_DEMO_PROFILE = {
     tailoredSuggestions: [
       {
         area: 'GitHub Portfolio Pin',
-        suggestion: 'Pin your DNA Sequence Explorer repo with a 2-sentence problem & result summary.',
+        suggestion:
+          'Pin your DNA Sequence Explorer repo with a 2-sentence problem & result summary.',
         whyThis: 'Makes mentors and hackathon teammates trust your builder skills immediately.',
       },
       {
@@ -312,6 +212,7 @@ export const JUDGE_DEMO_PROFILE = {
         whyThis: 'Specific numbers make school projects sound authentic and rigorous.',
       },
     ],
-    whyThisExplanation: 'Pre-loaded Judge Mode profile review for Ananya (Class 10, Biology + Coding).',
+    whyThisExplanation:
+      'Pre-loaded Judge Mode profile review for Ananya (Class 10, Biology + Coding).',
   },
 };

@@ -1,4 +1,9 @@
 import {
+  FALLBACK_STREAM_CHUNK_WORDS,
+  FALLBACK_STREAM_DELAY_MS,
+  MAX_CHAT_HISTORY_CONTEXT,
+} from '../config/constants.js';
+import {
   formatProfileContext,
   GEMINI_MODEL,
   getGeminiClient,
@@ -19,6 +24,11 @@ const SPECIALIST_DESCRIPTIONS = {
     'Reviews resumes, GitHub portfolios, LinkedIn profiles, and mock interview practice.',
 };
 
+/**
+ * Routes a student's chat message to the best-fit CareerOS specialist agent.
+ * @param {string} [message=''] Incoming chat message
+ * @returns {string} Specialist agent display name
+ */
 export function routeToSpecialist(message = '') {
   const m = message.toLowerCase();
   if (/hackathon|intern|scholar|contest|workshop|apply|deadline|siH/i.test(m)) {
@@ -97,6 +107,12 @@ function getFallbackWeeklyPlan(profile, checkInNote = '') {
   return adaptWeeklyPlan(profile, checkInNote);
 }
 
+/**
+ * Generates or adapts a Weekly Action Plan (learning, project, opportunity) from profile progress and check-in notes.
+ * @param {object} profile Full student profile
+ * @param {string} [checkInNote=''] Student's weekly check-in reflection
+ * @returns {Promise<{data: object, meta: object}>} Structured weekly plan and agent metadata
+ */
 export async function runWeeklyPlanAgent(profile, checkInNote = '') {
   const prevTasks = profile?.weeklyPlan?.tasks || [];
   const completedTasks = prevTasks.filter((t) => t.completed).map((t) => t.title);
@@ -172,12 +188,16 @@ function buildFallbackChatReply(message, specialist, profile) {
   return { reply, proposal };
 }
 
-export async function streamOrchestratorChat({
-  message,
-  history = [],
-  profile = {},
-  onEvent,
-}) {
+/**
+ * Streams an orchestrator response over SSE, emitting routing, text chunk, and completion events.
+ * @param {object} params Streaming parameters
+ * @param {string} params.message Student message
+ * @param {Array<{role: string, content: string}>} [params.history=[]] Recent chat turns
+ * @param {object} [params.profile={}] Full student profile
+ * @param {(event: string, data: object) => void} params.onEvent SSE event emitter callback
+ * @returns {Promise<void>}
+ */
+export async function streamOrchestratorChat({ message, history = [], profile = {}, onEvent }) {
   const specialist = routeToSpecialist(message);
   onEvent('routing', {
     specialist,
@@ -186,7 +206,10 @@ export async function streamOrchestratorChat({
 
   const client = getGeminiClient();
   const profileContext = formatProfileContext(profile);
-  const recentHistory = history.slice(-6).map((h) => `${h.role}: ${h.content}`).join('\n');
+  const recentHistory = history
+    .slice(-MAX_CHAT_HISTORY_CONTEXT)
+    .map((h) => `${h.role}: ${h.content}`)
+    .join('\n');
 
   const systemInstruction = `You are the CareerOS Orchestrator ("AI Career Agent"), currently collaborating with **${specialist}** (${SPECIALIST_DESCRIPTIONS[specialist]}).
 Rules:
@@ -230,17 +253,20 @@ ${message}`;
         return;
       }
     } catch (err) {
-      console.warn('[Orchestrator Chat] Live streaming failed, using guided fallback:', err?.message);
+      console.warn(
+        '[Orchestrator Chat] Live streaming failed, using guided fallback:',
+        err?.message
+      );
     }
   }
 
   // Smooth simulated streaming fallback so UI streaming never breaks
   const { reply, proposal } = buildFallbackChatReply(message, specialist, profile);
   const words = reply.split(/(\s+)/);
-  for (let i = 0; i < words.length; i += 3) {
-    const chunk = words.slice(i, i + 3).join('');
+  for (let i = 0; i < words.length; i += FALLBACK_STREAM_CHUNK_WORDS) {
+    const chunk = words.slice(i, i + FALLBACK_STREAM_CHUNK_WORDS).join('');
     onEvent('chunk', { text: chunk });
-    await new Promise((r) => setTimeout(r, 18));
+    await new Promise((r) => setTimeout(r, FALLBACK_STREAM_DELAY_MS));
   }
 
   onEvent('done', {

@@ -57,7 +57,9 @@ export default function LandingView({ onStartOnboarding, onActivateJudgeMode }) 
             From “I have no idea what to choose after Class 10” to a clear, weekly action plan.
           </h1>
           <p className="text-sm leading-relaxed text-indigo-100 sm:text-base">
-            CareerOS remembers your interests, language (English / Hindi / Telugu), stage (Class 10 or College), skills, and milestones—routing every question to 5 specialized Gemini agents so you always know your <strong>Next Best Step</strong>.
+            CareerOS remembers your interests, language (English / Hindi / Telugu), stage (Class 10
+            or College), skills, and milestones—routing every question to 5 specialized Gemini
+            agents so you always know your <strong>Next Best Step</strong>.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -84,8 +86,8 @@ export default function LandingView({ onStartOnboarding, onActivateJudgeMode }) 
       {/* 5 Specialist Agents Showcase */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-          <Bot className="h-5 w-5 text-indigo-600" />
-          1 Orchestrator Agent + 5 Specialist Gemini Agents
+          <Bot className="h-5 w-5 text-indigo-600" />1 Orchestrator Agent + 5 Specialist Gemini
+          Agents
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {AGENTS_SHOWCASE.map((ag) => {
@@ -98,9 +100,7 @@ export default function LandingView({ onStartOnboarding, onActivateJudgeMode }) 
                 <div className={`inline-flex rounded-xl p-2 ${ag.color}`}>
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">
-                  {ag.name}
-                </h3>
+                <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">{ag.name}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   {ag.role}
                 </p>

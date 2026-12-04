@@ -8,8 +8,7 @@ export default function VoiceInputButton({ language = 'English', onTranscript })
   const recognitionRef = useRef(null);
 
   const SpeechRecognition =
-    typeof window !== 'undefined' &&
-    (window.SpeechRecognition || window.webkitSpeechRecognition);
+    typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
   const t = UI_TEXT[language] || UI_TEXT.English;
 

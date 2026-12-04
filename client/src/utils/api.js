@@ -35,7 +35,15 @@ export async function getJson(path) {
   return json;
 }
 
-export async function streamAgentChat({ message, history, profile, onRouting, onChunk, onDone, onError }) {
+export async function streamAgentChat({
+  message,
+  history,
+  profile,
+  onRouting,
+  onChunk,
+  onDone,
+  onError,
+}) {
   const res = await fetch(`${API_BASE}/agents/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -1,8 +1,23 @@
-/**
- * Pure domain logic & input validation helpers for CareerOS.
- * Shared across backend agents, Express routes, and Vitest unit tests.
- */
+import { MAX_CHAT_MESSAGE_CHARS, MAX_PROFILE_ID_LENGTH } from '../config/constants.js';
 
+/**
+ * Allowed MIME types for uploaded student resume files.
+ * @type {Set<string>}
+ */
+export const ALLOWED_RESUME_MIMES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'text/plain',
+]);
+
+/**
+ * Computes roadmap completion counts and rounded percentage across all 3 horizons.
+ * @param {object|null} roadmap Generated roadmap object containing shortTerm, midTerm, longTerm arrays
+ * @param {Array<string>} [completedMilestones=[]] IDs of completed milestones
+ * @returns {{completed: number, total: number, percent: number}} Completion summary
+ */
 export function computeRoadmapProgress(roadmap, completedMilestones = []) {
   if (!roadmap || typeof roadmap !== 'object') {
     return { completed: 0, total: 0, percent: 0 };
@@ -16,9 +31,7 @@ export function computeRoadmapProgress(roadmap, completedMilestones = []) {
 
   const validIds = new Set(allMilestones.map((m) => m?.id).filter(Boolean));
   const completedSet = new Set(
-    (Array.isArray(completedMilestones) ? completedMilestones : []).filter((id) =>
-      validIds.has(id)
-    )
+    (Array.isArray(completedMilestones) ? completedMilestones : []).filter((id) => validIds.has(id))
   );
 
   const total = validIds.size;
@@ -28,14 +41,18 @@ export function computeRoadmapProgress(roadmap, completedMilestones = []) {
   return { completed, total, percent };
 }
 
+/**
+ * Determines the student's single highest-impact Next Best Step from their current profile progress.
+ * @param {object} [profile={}] Full student profile state
+ * @returns {{title: string, description: string, ctaTab: string, ctaLabel: string, whyThis: string}}
+ */
 export function computeNextBestStep(profile = {}) {
   const chosenPath = profile?.chosenPath;
   const completedMilestones = Array.isArray(profile?.completedMilestones)
     ? profile.completedMilestones
     : [];
-  const quizScores = profile?.quizScores && typeof profile.quizScores === 'object'
-    ? profile.quizScores
-    : {};
+  const quizScores =
+    profile?.quizScores && typeof profile.quizScores === 'object' ? profile.quizScores : {};
   const savedOpportunities = Array.isArray(profile?.savedOpportunities)
     ? profile.savedOpportunities
     : [];
@@ -48,7 +65,8 @@ export function computeNextBestStep(profile = {}) {
         'Answer 10 quick questions (by typing or voice) to unlock 3 tailored Indian career paths.',
       ctaTab: 'discover',
       ctaLabel: 'Start Discovery',
-      whyThis: 'CareerOS personalizes every roadmap, skill plan, and opportunity once you pick a path.',
+      whyThis:
+        'CareerOS personalizes every roadmap, skill plan, and opportunity once you pick a path.',
     };
   }
 
@@ -79,7 +97,8 @@ export function computeNextBestStep(profile = {}) {
       description: 'Explore live deadlines tailored to your stage and add one to Google Calendar.',
       ctaTab: 'opportunities',
       ctaLabel: 'Find Opportunities',
-      whyThis: 'Your skills are growing—bookmarking a real deadline turns learning into real-world proof.',
+      whyThis:
+        'Your skills are growing—bookmarking a real deadline turns learning into real-world proof.',
     };
   }
 
@@ -89,7 +108,8 @@ export function computeNextBestStep(profile = {}) {
       description: 'Get instant Identity Agent feedback tailored to your chosen career path.',
       ctaTab: 'identity',
       ctaLabel: 'Open Identity Studio',
-      whyThis: 'Practicing how you explain your projects prepares you for scholarships and internships.',
+      whyThis:
+        'Practicing how you explain your projects prepares you for scholarships and internships.',
     };
   }
 
@@ -102,6 +122,12 @@ export function computeNextBestStep(profile = {}) {
   };
 }
 
+/**
+ * Generates or adapts a weekly action plan (learning, project, opportunity) from check-in progress.
+ * @param {object} [profile={}] Full student profile state
+ * @param {string} [checkInNote=''] Student reflection triggering adaptation to next week
+ * @returns {object} Weekly action plan payload
+ */
 export function adaptWeeklyPlan(profile = {}, checkInNote = '') {
   const trimmedNote = String(checkInNote || '').trim();
   const prevPlan = profile?.weeklyPlan || null;
@@ -179,27 +205,40 @@ export function adaptWeeklyPlan(profile = {}, checkInNote = '') {
   };
 }
 
+/**
+ * Validates that a profile ID is safe for storage lookups and free of path traversal characters.
+ * @param {unknown} id Candidate profile identifier
+ * @returns {{valid: boolean, value?: string, error?: string}} Validation outcome
+ */
 export function validateProfileId(id) {
   if (typeof id !== 'string') {
     return { valid: false, error: 'Profile id must be a string.' };
   }
   const trimmed = id.trim();
-  if (!trimmed || trimmed.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
+  if (!trimmed || trimmed.length > MAX_PROFILE_ID_LENGTH || !/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
     return {
       valid: false,
-      error: 'Profile id must be 1–64 alphanumeric, hyphen, or underscore characters.',
+      error: `Profile id must be 1–${MAX_PROFILE_ID_LENGTH} alphanumeric, hyphen, or underscore characters.`,
     };
   }
   return { valid: true, value: trimmed };
 }
 
+/**
+ * Validates incoming AI Career Agent chat stream payloads.
+ * @param {object} [body={}] Request payload
+ * @returns {{valid: boolean, message?: string, error?: string}} Validation outcome
+ */
 export function validateChatRequest(body = {}) {
   const message = typeof body?.message === 'string' ? body.message.trim() : '';
   if (!message) {
     return { valid: false, error: 'Please type a message.' };
   }
-  if (message.length > 2000) {
-    return { valid: false, error: 'Message must be 2000 characters or fewer.' };
+  if (message.length > MAX_CHAT_MESSAGE_CHARS) {
+    return {
+      valid: false,
+      error: `Message must be ${MAX_CHAT_MESSAGE_CHARS} characters or fewer.`,
+    };
   }
   if (body?.history !== undefined && !Array.isArray(body.history)) {
     return { valid: false, error: 'history must be an array.' };
@@ -207,12 +246,16 @@ export function validateChatRequest(body = {}) {
   return { valid: true, message };
 }
 
+/**
+ * Validates webhook notification payloads sent to POST /api/notify.
+ * @param {object} [body={}] Request payload
+ * @returns {{valid: boolean, value?: object, error?: string}} Validation outcome
+ */
 export function validateNotifyPayload(body = {}) {
   const opportunityTitle =
     typeof body?.opportunityTitle === 'string' ? body.opportunityTitle.trim() : '';
   const deadline = typeof body?.deadline === 'string' ? body.deadline.trim() : '';
-  const webhookUrl =
-    typeof body?.webhookUrl === 'string' ? body.webhookUrl.trim() : '';
+  const webhookUrl = typeof body?.webhookUrl === 'string' ? body.webhookUrl.trim() : '';
 
   if (!opportunityTitle || !deadline) {
     return { valid: false, error: 'opportunityTitle and deadline are required.' };
@@ -244,14 +287,14 @@ export function validateNotifyPayload(body = {}) {
   };
 }
 
-export const ALLOWED_RESUME_MIMES = new Set([
-  'application/pdf',
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'text/plain',
-]);
-
+/**
+ * Validates generic specialist agent request bodies containing a student profile object.
+ * @param {unknown} body Raw Express req.body
+ * @param {object} [options={}] Optional field requirements
+ * @param {boolean} [options.requireQaHistory=false] Require non-empty qaHistory array
+ * @param {boolean} [options.requireSkillName=false] Require non-empty skillName string
+ * @returns {{valid: boolean, profile?: object, error?: string}} Validation outcome
+ */
 export function validateAgentBody(
   body,
   { requireQaHistory = false, requireSkillName = false } = {}
@@ -275,6 +318,11 @@ export function validateAgentBody(
   return { valid: true, profile };
 }
 
+/**
+ * Validates mock interview evaluation requests containing a non-empty qaList array.
+ * @param {object} [body={}] Request payload
+ * @returns {{valid: boolean, qaList?: Array<object>, error?: string}} Validation outcome
+ */
 export function validateInterviewEvalRequest(body = {}) {
   const qaList = body?.qaList;
   if (!Array.isArray(qaList) || qaList.length === 0) {

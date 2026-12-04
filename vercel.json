@@ -3,9 +3,7 @@
   "services": {
     "frontend": {
       "root": "client",
-      "rewrites": [
-        { "source": "/(.*)", "destination": "/index.html" }
-      ]
+      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
     },
     "backend": {
       "root": "server",

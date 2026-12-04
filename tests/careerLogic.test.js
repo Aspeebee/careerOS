@@ -91,9 +91,7 @@ describe('computeRoadmapProgress calculation', () => {
   });
 
   it('ignores unknown milestone IDs and deduplicates repeated IDs', () => {
-    expect(
-      computeRoadmapProgress(sampleRoadmap, ['st-1', 'st-1', 'deleted-milestone'])
-    ).toEqual({
+    expect(computeRoadmapProgress(sampleRoadmap, ['st-1', 'st-1', 'deleted-milestone'])).toEqual({
       completed: 1,
       total: 9,
       percent: 11,
@@ -188,9 +186,9 @@ describe('input validation helpers', () => {
 
   it('validates /api/notify payloads and webhook URLs', () => {
     expect(validateNotifyPayload({}).valid).toBe(false);
-    expect(
-      validateNotifyPayload({ opportunityTitle: 'SIH', deadline: '20-01-2027' }).valid
-    ).toBe(false);
+    expect(validateNotifyPayload({ opportunityTitle: 'SIH', deadline: '20-01-2027' }).valid).toBe(
+      false
+    );
     expect(
       validateNotifyPayload({
         opportunityTitle: 'SIH',

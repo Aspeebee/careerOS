@@ -11,7 +11,7 @@ let setGeminiClient;
 let tempDataDir;
 
 beforeAll(async () => {
-  tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'careeros-test-'));
+  tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'careeros-agents-test-'));
   process.env.VERCEL = '1';
   process.env.CAREEROS_DATA_DIR = tempDataDir;
   process.env.GEMINI_API_KEY = 'mock-test-key';
@@ -38,7 +38,7 @@ beforeEach(() => {
   });
 });
 
-describe('CareerOS API route tests (Gemini mocked)', () => {
+describe('CareerOS agent routes (Gemini mocked)', () => {
   it('GET /api/health returns service status and model name', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
@@ -73,36 +73,34 @@ describe('CareerOS API route tests (Gemini mocked)', () => {
   });
 
   it('retries once when Gemini fails transiently and succeeds on retry', async () => {
-    mockInteractionsCreate
-      .mockRejectedValueOnce(new Error('Transient 503'))
-      .mockResolvedValueOnce({
-        id: 'int-paths',
-        output_text: JSON.stringify({
-          studentSummary: 'Loves Biology and Coding',
-          detectedInterests: ['Biology', 'Coding'],
-          detectedStrengths: ['Curiosity'],
-          paths: [
-            {
-              id: 'bio-ai',
-              title: 'Bioinformatics Engineer',
-              tagline: 'Bio + Code',
-              matchPercent: 95,
-              whyFitsYou: 'Combines bio and coding',
-              futureScope: 'Growing in India',
-              salaryRangeIndia: '₹6-14 LPA',
-              emergingAlternative: 'AI Drug Discovery',
-              streamGuidance: {
-                recommendedStream: 'PCMB',
-                subjectsToFocus: ['Biology', 'Maths'],
-                entranceExams: ['IISER IAT', 'CUET'],
-                studyNotes: 'Focus on NCERT',
-              },
-              starterSkills: ['Python Basics'],
-              whyThisExplanation: 'Strong match',
+    mockInteractionsCreate.mockRejectedValueOnce(new Error('Transient 503')).mockResolvedValueOnce({
+      id: 'int-paths',
+      output_text: JSON.stringify({
+        studentSummary: 'Loves Biology and Coding',
+        detectedInterests: ['Biology', 'Coding'],
+        detectedStrengths: ['Curiosity'],
+        paths: [
+          {
+            id: 'bio-ai',
+            title: 'Bioinformatics Engineer',
+            tagline: 'Bio + Code',
+            matchPercent: 95,
+            whyFitsYou: 'Combines bio and coding',
+            futureScope: 'Growing in India',
+            salaryRangeIndia: '₹6-14 LPA',
+            emergingAlternative: 'AI Drug Discovery',
+            streamGuidance: {
+              recommendedStream: 'PCMB',
+              subjectsToFocus: ['Biology', 'Maths'],
+              entranceExams: ['IISER IAT', 'CUET'],
+              studyNotes: 'Focus on NCERT',
             },
-          ],
-        }),
-      });
+            starterSkills: ['Python Basics'],
+            whyThisExplanation: 'Strong match',
+          },
+        ],
+      }),
+    });
 
     const res = await request(app)
       .post('/api/agents/discover/paths')
@@ -185,9 +183,7 @@ describe('CareerOS API route tests (Gemini mocked)', () => {
   });
 
   it('POST /api/agents/chat/stream validates empty input and streams SSE chunks', async () => {
-    const badRes = await request(app)
-      .post('/api/agents/chat/stream')
-      .send({ message: '   ' });
+    const badRes = await request(app).post('/api/agents/chat/stream').send({ message: '   ' });
     expect(badRes.status).toBe(400);
     expect(badRes.body.error).toContain('Please type a message');
 
@@ -283,33 +279,7 @@ describe('CareerOS API route tests (Gemini mocked)', () => {
     ]);
   });
 
-  it('POST /api/notify validates input and returns n8n payload', async () => {
-    const invalidRes = await request(app)
-      .post('/api/notify')
-      .send({ opportunityTitle: 'SIH', deadline: 'invalid-date' });
-    expect(invalidRes.status).toBe(400);
-
-    const validRes = await request(app)
-      .post('/api/notify')
-      .send({
-        studentName: 'Ananya',
-        opportunityId: 'opp-sih',
-        opportunityTitle: 'Smart India Hackathon',
-        deadline: '2027-01-20',
-        sourceUrl: 'https://www.sih.gov.in/',
-      });
-
-    expect(validRes.status).toBe(200);
-    expect(validRes.body.ok).toBe(true);
-    expect(validRes.body.status).toBe('queued_locally');
-    expect(validRes.body.payload.event).toBe('careeros.opportunity.reminder');
-    expect(validRes.body.payload.opportunity.title).toBe('Smart India Hackathon');
-  });
-
-  it('POST /api/agents/identity/resume validates empty input and analyzes text resume', async () => {
-    const emptyRes = await request(app).post('/api/agents/identity/resume').send({});
-    expect(emptyRes.status).toBe(400);
-
+  it('POST /api/agents/identity/resume and interview evaluate return mocked feedback', async () => {
     mockInteractionsCreate.mockResolvedValueOnce({
       id: 'int-res',
       output_text: JSON.stringify({
@@ -332,13 +302,6 @@ describe('CareerOS API route tests (Gemini mocked)', () => {
     expect(okRes.status).toBe(200);
     expect(okRes.body.meta.mode).toBe('live');
     expect(okRes.body.data.overallScore).toBe(82);
-  });
-
-  it('POST /api/agents/identity/interview/evaluate validates qaList and scores answers', async () => {
-    const badRes = await request(app)
-      .post('/api/agents/identity/interview/evaluate')
-      .send({ qaList: [] });
-    expect(badRes.status).toBe(400);
 
     mockInteractionsCreate.mockResolvedValueOnce({
       id: 'int-eval',
@@ -360,118 +323,15 @@ describe('CareerOS API route tests (Gemini mocked)', () => {
       }),
     });
 
-    const okRes = await request(app)
+    const evalRes = await request(app)
       .post('/api/agents/identity/interview/evaluate')
       .send({
         profile: { name: 'Ananya' },
         qaList: [{ id: 'iq-1', question: 'Tell me about yourself', answer: 'I like bio & code' }],
       });
 
-    expect(okRes.status).toBe(200);
-    expect(okRes.body.data.overallScore).toBe(88);
-    expect(okRes.body.data.readinessBadge).toBe('Interview Ready');
-  });
-
-  it('PUT & GET /api/profile/:id validates id, rejects traversal, and persists in temp dir', async () => {
-    const badRes = await request(app).put('/api/profile/bad$id!').send({ profile: {} });
-    expect(badRes.status).toBe(400);
-
-    const traversalEncoded = await request(app).get('/api/profile/..%2F..%2Fetc%2Fpasswd');
-    expect(traversalEncoded.status).toBe(400);
-
-    const traversalDots = await request(app).get('/api/profile/..');
-    expect(traversalDots.status).toBe(400);
-
-    const saveRes = await request(app)
-      .put('/api/profile/test-ananya')
-      .send({ profile: { name: 'Ananya', stage: 'class10' } });
-    expect(saveRes.status).toBe(200);
-    expect(saveRes.body.ok).toBe(true);
-
-    const getRes = await request(app).get('/api/profile/test-ananya');
-    expect(getRes.status).toBe(200);
-    expect(getRes.body.profile.name).toBe('Ananya');
-    expect(fs.existsSync(path.join(tempDataDir, 'profiles.json'))).toBe(true);
-  });
-
-  it('returns 400 for missing or malformed profile/body across agent routes', async () => {
-    const discoverQEmpty = await request(app).post('/api/agents/discover/question').send({});
-    expect(discoverQEmpty.status).toBe(400);
-
-    const discoverQNull = await request(app)
-      .post('/api/agents/discover/question')
-      .send({ profile: null });
-    expect(discoverQNull.status).toBe(400);
-
-    const discoverPathsNoQa = await request(app)
-      .post('/api/agents/discover/paths')
-      .send({ profile: { name: 'Ananya' } });
-    expect(discoverPathsNoQa.status).toBe(400);
-
-    const roadmapBad = await request(app)
-      .post('/api/agents/roadmap')
-      .send({ profile: 'not-an-object' });
-    expect(roadmapBad.status).toBe(400);
-
-    const quizMissingSkill = await request(app)
-      .post('/api/agents/learn/quiz')
-      .send({ profile: { name: 'Ananya' } });
-    expect(quizMissingSkill.status).toBe(400);
-
-    const oppMalformed = await request(app)
-      .post('/api/agents/opportunities')
-      .send({ profile: [] });
-    expect(oppMalformed.status).toBe(400);
-  });
-
-  it('resume upload rejects unsupported file types and files over 5 MB', async () => {
-    const badTypeRes = await request(app)
-      .post('/api/agents/identity/resume')
-      .attach('resume', Buffer.from('MZ-binary-content'), {
-        filename: 'malware.exe',
-        contentType: 'application/x-msdownload',
-      });
-    expect(badTypeRes.status).toBe(400);
-    expect(badTypeRes.body.error).toContain('Unsupported file type');
-
-    const oversizedBuffer = Buffer.alloc(5 * 1024 * 1024 + 1024, 'a');
-    const tooLargeRes = await request(app)
-      .post('/api/agents/identity/resume')
-      .attach('resume', oversizedBuffer, {
-        filename: 'huge.pdf',
-        contentType: 'application/pdf',
-      });
-    expect(tooLargeRes.status).toBe(413);
-    expect(tooLargeRes.body.error).toContain('5 MB');
-  });
-
-  it('returns 429 when AI rate limit (35 req/min) is exceeded', async () => {
-    mockInteractionsCreate.mockResolvedValue({
-      id: 'int-rl',
-      output_text: JSON.stringify({
-        questionNumber: 1,
-        question: 'Q?',
-        helperTip: 'Tip',
-        placeholder: 'Type...',
-        quickOptions: ['A', 'B', 'C', 'D'],
-        extractedSignal: '',
-      }),
-    });
-
-    const testIp = '198.51.100.77';
-    for (let i = 0; i < 35; i++) {
-      const okRes = await request(app)
-        .post('/api/agents/discover/question')
-        .set('X-Forwarded-For', testIp)
-        .send({ profile: { name: 'Ananya' }, qaHistory: [] });
-      expect(okRes.status).toBe(200);
-    }
-
-    const limitedRes = await request(app)
-      .post('/api/agents/discover/question')
-      .set('X-Forwarded-For', testIp)
-      .send({ profile: { name: 'Ananya' }, qaHistory: [] });
-    expect(limitedRes.status).toBe(429);
-    expect(limitedRes.body.error).toContain('Too many AI requests');
+    expect(evalRes.status).toBe(200);
+    expect(evalRes.body.data.overallScore).toBe(88);
+    expect(evalRes.body.data.readinessBadge).toBe('Interview Ready');
   });
 });

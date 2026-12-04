@@ -1,33 +1,13 @@
 import { useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Award,
-  BookOpen,
-  Briefcase,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Compass,
-  GraduationCap,
-  HelpCircle,
-  IndianRupee,
-  RefreshCw,
-  Sparkles,
-  TrendingUp,
-} from 'lucide-react';
-import VoiceInputButton from './VoiceInputButton';
+import { ArrowLeft, ArrowRight, BookOpen, Briefcase, Sparkles } from 'lucide-react';
 import { postJson } from '../utils/api';
 import { UI_TEXT } from '../utils/i18n';
+import DiscoverPathsView from './discover/DiscoverPathsView';
+import VoiceInputButton from './VoiceInputButton';
 
 const TOTAL_QUESTIONS = 10;
 
-export default function DiscoverStage({
-  profile,
-  onUpdateProfile,
-  onAgentStatus,
-  onChoosePath,
-}) {
+export default function DiscoverStage({ profile, onUpdateProfile, onAgentStatus, onChoosePath }) {
   const t = UI_TEXT[profile.language] || UI_TEXT.English;
 
   const [started, setStarted] = useState(
@@ -45,7 +25,11 @@ export default function DiscoverStage({
   const fetchNextQuestion = async (historyToSend, currentProfile = profile) => {
     setLoading(true);
     setError('');
-    onAgentStatus?.({ agent: 'Discover Agent', state: 'working', message: 'Discover Agent is crafting your next question...' });
+    onAgentStatus?.({
+      agent: 'Discover Agent',
+      state: 'working',
+      message: 'Discover Agent is crafting your next question...',
+    });
     try {
       const res = await postJson('/agents/discover/question', {
         profile: currentProfile,
@@ -153,211 +137,43 @@ export default function DiscoverStage({
     setStarted(false);
   };
 
-  // RESULTS VIEW: 3 Career Paths
   if (discoveredPaths.length > 0) {
     return (
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50 via-white to-emerald-50 p-5 dark:border-indigo-900/60 dark:from-indigo-950/50 dark:via-slate-900 dark:to-emerald-950/30">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
-              <Compass className="h-3.5 w-3.5" />
-              Discover Agent • Top 3 Matches for {profile.name || 'You'}
-            </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              Your Personalized Career Paths
-            </h2>
-            {profile.studentSummary && (
-              <p className="max-w-2xl text-sm text-slate-600 dark:text-slate-300">
-                {profile.studentSummary}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={handleRestart}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            {t.retake}
-          </button>
-        </div>
-
-        <div className="grid gap-5 lg:grid-cols-3">
-          {discoveredPaths.map((pathItem) => {
-            const isSelected = profile.chosenPath?.id === pathItem.id;
-            const isWhyOpen = Boolean(expandedWhy[pathItem.id]);
-
-            return (
-              <div
-                key={pathItem.id}
-                className={`flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition ${
-                  isSelected
-                    ? 'border-indigo-500 bg-indigo-50/40 ring-2 ring-indigo-500/30 dark:border-indigo-400 dark:bg-indigo-950/30'
-                    : 'border-slate-200 bg-white hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900'
-                }`}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      {pathItem.matchPercent}% Match
-                    </span>
-                    {isSelected && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {t.chosenBadge}
-                      </span>
-                    )}
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                      {pathItem.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      {pathItem.tagline}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2.5 text-sm">
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                        {t.whyFits}
-                      </p>
-                      <p className="mt-1 text-slate-700 dark:text-slate-200">
-                        {pathItem.whyFitsYou}
-                      </p>
-                    </div>
-
-                    <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
-                      <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                      <div>
-                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          {t.futureScope}
-                        </p>
-                        <p className="text-slate-700 dark:text-slate-200">{pathItem.futureScope}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-2 rounded-xl bg-emerald-50/70 p-3 dark:bg-emerald-950/30">
-                      <IndianRupee className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-                      <div>
-                        <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                          {t.salaryRange}
-                        </p>
-                        <p className="font-medium text-emerald-950 dark:text-emerald-100">
-                          {pathItem.salaryRangeIndia}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-2 rounded-xl border border-amber-200/70 bg-amber-50/60 p-3 dark:border-amber-900/50 dark:bg-amber-950/20">
-                      <Award className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                      <div>
-                        <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-                          {t.emergingAlt}
-                        </p>
-                        <p className="text-amber-950 dark:text-amber-100">
-                          {pathItem.emergingAlternative}
-                        </p>
-                      </div>
-                    </div>
-
-                    {pathItem.streamGuidance && (
-                      <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 dark:border-indigo-900/40 dark:bg-indigo-950/20">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-800 dark:text-indigo-300">
-                          <GraduationCap className="h-4 w-4" />
-                          {t.streamGuidance}
-                        </div>
-                        <p className="mt-1 font-semibold text-slate-900 dark:text-white">
-                          {pathItem.streamGuidance.recommendedStream}
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {(pathItem.streamGuidance.entranceExams || []).map((exam) => (
-                            <span
-                              key={exam}
-                              className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-indigo-700 shadow-xs dark:bg-slate-800 dark:text-indigo-300"
-                            >
-                              {exam}
-                            </span>
-                          ))}
-                        </div>
-                        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-                          {pathItem.streamGuidance.studyNotes}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedWhy((prev) => ({ ...prev, [pathItem.id]: !prev[pathItem.id] }))
-                    }
-                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <HelpCircle className="h-3.5 w-3.5 text-indigo-500" />
-                      {t.whyThisBtn}
-                    </span>
-                    {isWhyOpen ? (
-                      <ChevronUp className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                  {isWhyOpen && (
-                    <p className="rounded-xl bg-slate-100 p-3 text-xs leading-relaxed text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                      {pathItem.whyThisExplanation}
-                    </p>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => onChoosePath(pathItem)}
-                    className={`w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                      isSelected
-                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                        : 'bg-indigo-600 text-white hover:bg-indigo-700'
-                    }`}
-                  >
-                    {isSelected ? 'Selected — Ready for Roadmap' : t.choosePath}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <DiscoverPathsView
+        profile={profile}
+        t={t}
+        discoveredPaths={discoveredPaths}
+        expandedWhy={expandedWhy}
+        onToggleWhy={(id) => setExpandedWhy((prev) => ({ ...prev, [id]: !prev[id] }))}
+        onChoosePath={onChoosePath}
+        onRestart={handleRestart}
+      />
     );
   }
 
-  // WELCOME / PROFILE SETUP BEFORE Q1
   if (!started) {
     return (
       <form
         onSubmit={handleStart}
         className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900"
       >
-        <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-          <Sparkles className="h-3.5 w-3.5" />
+        <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           Stage 1 • Discover Agent
         </div>
-        <h2 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">
-          {t.welcomeTitle}
-        </h2>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-          {t.welcomeSub}
-        </p>
+        <h2 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">{t.welcomeTitle}</h2>
+        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{t.welcomeSub}</p>
 
         <div className="mt-6 space-y-5">
           <div>
-            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <label
+              htmlFor="discover-name-input"
+              className="block text-sm font-semibold text-slate-700 dark:text-slate-200"
+            >
               {t.namePrompt}
             </label>
             <input
+              id="discover-name-input"
               type="text"
               value={profile.name}
               onChange={(e) => onUpdateProfile({ ...profile, name: e.target.value })}
@@ -367,12 +183,13 @@ export default function DiscoverStage({
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <span className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
               {t.whereAreYou}
-            </label>
+            </span>
             <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
+                aria-pressed={profile.stage === 'class10'}
                 onClick={() => onUpdateProfile({ ...profile, stage: 'class10' })}
                 className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${
                   profile.stage === 'class10'
@@ -380,19 +197,21 @@ export default function DiscoverStage({
                     : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
                 }`}
               >
-                <BookOpen className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                <BookOpen
+                  className="h-5 w-5 text-indigo-600 dark:text-indigo-400"
+                  aria-hidden="true"
+                />
                 <div>
                   <p className="text-sm font-bold text-slate-900 dark:text-white">
                     {t.class10Label}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t.class10Sub}
-                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{t.class10Sub}</p>
                 </div>
               </button>
 
               <button
                 type="button"
+                aria-pressed={profile.stage === 'college'}
                 onClick={() => onUpdateProfile({ ...profile, stage: 'college' })}
                 className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${
                   profile.stage === 'college'
@@ -400,14 +219,15 @@ export default function DiscoverStage({
                     : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
                 }`}
               >
-                <Briefcase className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <Briefcase
+                  className="h-5 w-5 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
                 <div>
                   <p className="text-sm font-bold text-slate-900 dark:text-white">
                     {t.collegeLabel}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t.collegeSub}
-                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{t.collegeSub}</p>
                 </div>
               </button>
             </div>
@@ -418,14 +238,13 @@ export default function DiscoverStage({
             className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
           >
             {t.startJourney}
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </form>
     );
   }
 
-  // Ensure question loads if user refreshed mid-onboarding
   if (started && !currentQuestion && !loading && !error) {
     fetchNextQuestion(qaHistory, profile);
   }
@@ -435,13 +254,19 @@ export default function DiscoverStage({
 
   return (
     <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
-      {/* Progress Bar */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
           <span>{t.questionOf(questionIndex, TOTAL_QUESTIONS)}</span>
           <span>{progressPct}%</span>
         </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        <div
+          className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+          role="progressbar"
+          aria-label="Discovery progress"
+          aria-valuenow={progressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <div
             className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300"
             style={{ width: `${progressPct}%` }}
@@ -450,13 +275,16 @@ export default function DiscoverStage({
       </div>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+        <div
+          role="alert"
+          className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+        >
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="mt-8 space-y-4 animate-pulse">
+        <div className="mt-8 animate-pulse space-y-4">
           <div className="h-6 w-3/4 rounded-lg bg-slate-200 dark:bg-slate-800" />
           <div className="h-4 w-1/2 rounded-lg bg-slate-100 dark:bg-slate-800/70" />
           <div className="grid grid-cols-2 gap-2.5 pt-2">
@@ -470,22 +298,21 @@ export default function DiscoverStage({
       ) : currentQuestion ? (
         <div className="mt-6 space-y-5">
           {currentQuestion.extractedSignal && (
-            <div className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <div className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {currentQuestion.extractedSignal}
             </div>
           )}
 
           <div>
-            <h3 className="text-xl font-bold leading-snug text-slate-900 dark:text-white">
+            <h2 className="text-xl font-bold leading-snug text-slate-900 dark:text-white">
               {currentQuestion.question}
-            </h3>
-            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            </h2>
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
               {currentQuestion.helperTip}
             </p>
           </div>
 
-          {/* Quick option chips */}
           <div className="grid gap-2.5 sm:grid-cols-2">
             {(currentQuestion.quickOptions || []).map((opt) => (
               <button
@@ -499,9 +326,12 @@ export default function DiscoverStage({
             ))}
           </div>
 
-          {/* Free text + Voice answer */}
           <div className="space-y-3">
+            <label htmlFor="discover-answer-textarea" className="sr-only">
+              Your answer
+            </label>
             <textarea
+              id="discover-answer-textarea"
               rows={3}
               value={answerText}
               onChange={(e) => setAnswerText(e.target.value)}
@@ -520,9 +350,9 @@ export default function DiscoverStage({
                 <button
                   type="button"
                   onClick={handleBackQuestion}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   {t.backBtn}
                 </button>
                 <button
@@ -532,7 +362,7 @@ export default function DiscoverStage({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {questionIndex >= TOTAL_QUESTIONS ? t.discoverBtn : t.nextBtn}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>

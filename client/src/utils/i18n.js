@@ -25,7 +25,8 @@ export const UI_TEXT = {
     namePlaceholder: 'Enter your first name (e.g., Ananya)',
     startJourney: 'Start 10-Question Discovery',
     welcomeTitle: 'Let’s figure out your best-fit career in 2 minutes',
-    welcomeSub: 'Answer 10 simple questions by typing, tapping, or speaking. No marks or right/wrong answers!',
+    welcomeSub:
+      'Answer 10 simple questions by typing, tapping, or speaking. No marks or right/wrong answers!',
     whereAreYou: 'Where are you right now?',
     class10Sub: 'MPC, BiPC, MEC, CEC, Diploma & exams',
     collegeSub: 'Skills, projects, internships & placements',

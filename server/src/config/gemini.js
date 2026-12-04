@@ -1,22 +1,38 @@
 import { GoogleGenAI } from '@google/genai';
+import { GEMINI_MAX_ATTEMPTS, GEMINI_MODEL, GEMINI_RETRY_DELAY_MS } from './constants.js';
 
-export const GEMINI_MODEL = 'gemini-4-hydrogen';
+export { GEMINI_MODEL };
 
 let cachedClient = null;
 
+/**
+ * Checks whether a real GEMINI_API_KEY is configured in the environment.
+ * @returns {boolean} True when a non-placeholder API key is present
+ */
 export function hasGeminiKey() {
   const key = process.env.GEMINI_API_KEY;
   return Boolean(key && key.trim() && key !== 'your_gemini_api_key_here');
 }
 
+/**
+ * Resets the cached GoogleGenAI client instance (primarily for test isolation).
+ */
 export function resetGeminiClient() {
   cachedClient = null;
 }
 
+/**
+ * Overrides the cached GoogleGenAI client instance (used in automated tests).
+ * @param {object|null} client Mock or custom client implementing interactions.create
+ */
 export function setGeminiClient(client) {
   cachedClient = client;
 }
 
+/**
+ * Returns a lazily initialized GoogleGenAI client or null when no API key is configured.
+ * @returns {GoogleGenAI|null} Initialized client or null
+ */
 export function getGeminiClient() {
   if (cachedClient) {
     return cachedClient;
@@ -28,6 +44,11 @@ export function getGeminiClient() {
   return cachedClient;
 }
 
+/**
+ * Extracts concatenated model text output from a Gemini Interactions response.
+ * @param {object} interaction Interaction response object
+ * @returns {string} Extracted output text
+ */
 export function extractOutputText(interaction) {
   if (!interaction) return '';
   if (typeof interaction.output_text === 'string' && interaction.output_text.trim()) {
@@ -49,6 +70,11 @@ export function extractOutputText(interaction) {
   return '';
 }
 
+/**
+ * Formats the student profile into a compact prompt header for every specialist agent.
+ * @param {object} [profile={}] Full student profile state
+ * @returns {string} Serialized profile context block
+ */
 export function formatProfileContext(profile = {}) {
   const safeProfile = {
     name: profile.name || 'Student',
@@ -67,8 +93,16 @@ export function formatProfileContext(profile = {}) {
 }
 
 /**
- * Runs a specialist Gemini agent with structured JSON output, 1 automatic retry,
+ * Executes a specialist Gemini agent with structured JSON output, automatic retry,
  * and deterministic fallback output if no API key is configured or Gemini fails.
+ * @param {object} options Execution configuration
+ * @param {string} options.agentName Human-readable specialist agent name
+ * @param {string} options.systemInstruction System prompt for the specialist
+ * @param {string|Array<object>} options.prompt User prompt or multimodal input parts
+ * @param {object} [options.schema] JSON Schema for response_format
+ * @param {Array<object>} [options.tools] Optional Gemini tools (e.g., google_search)
+ * @param {Function} options.fallbackFactory Function returning schema-valid fallback data
+ * @returns {Promise<{data: object, meta: object, interaction?: object}>}
  */
 export async function runStructuredAgent({
   agentName,
@@ -93,7 +127,7 @@ export async function runStructuredAgent({
   }
 
   let lastError = null;
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= GEMINI_MAX_ATTEMPTS; attempt++) {
     try {
       const payload = {
         model: GEMINI_MODEL,
@@ -133,13 +167,16 @@ export async function runStructuredAgent({
       };
     } catch (err) {
       lastError = err;
-      if (attempt === 1) {
-        await new Promise((r) => setTimeout(r, 400));
+      if (attempt < GEMINI_MAX_ATTEMPTS) {
+        await new Promise((r) => setTimeout(r, GEMINI_RETRY_DELAY_MS));
       }
     }
   }
 
-  console.warn(`[${agentName}] Gemini failed after retry, serving cached fallback:`, lastError?.message);
+  console.warn(
+    `[${agentName}] Gemini failed after retry, serving cached fallback:`,
+    lastError?.message
+  );
   const fallbackData = await fallbackFactory(lastError);
   return {
     data: fallbackData,
