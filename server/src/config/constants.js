@@ -3,7 +3,14 @@
  */
 
 export const DEFAULT_PORT = 5001;
-export const JSON_BODY_LIMIT = '10mb';
+export const JSON_BODY_LIMIT = '1mb';
+
+export const ALLOWED_DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5001',
+  'http://localhost:8080',
+];
 
 export const GLOBAL_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 export const GLOBAL_RATE_LIMIT_MAX = 120;

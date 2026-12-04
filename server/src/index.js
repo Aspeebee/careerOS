@@ -4,14 +4,16 @@ import fs from 'fs';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import {
+  ALLOWED_DEV_ORIGINS,
   DEFAULT_PORT,
   GLOBAL_RATE_LIMIT_MAX,
   GLOBAL_RATE_LIMIT_WINDOW_MS,
   JSON_BODY_LIMIT,
 } from './config/constants.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { AppError, errorHandler } from './middleware/errorHandler.js';
 import apiRoutes from './routes/api.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -24,8 +26,44 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT) || DEFAULT_PORT;
 
+function buildAllowedOrigins() {
+  const configured = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const runtimeOrigins = [];
+  if (process.env.VERCEL_URL) runtimeOrigins.push(`https://${process.env.VERCEL_URL}`);
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    runtimeOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+  return new Set([...ALLOWED_DEV_ORIGINS, ...configured, ...runtimeOrigins]);
+}
+
 app.set('trust proxy', 1);
-app.use(cors());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        connectSrc: ["'self'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  })
+);
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const allowed = buildAllowedOrigins();
+      if (allowed.has(origin)) return callback(null, true);
+      return callback(new AppError('Origin not allowed by CORS policy.', 403, 'CORS_FORBIDDEN'));
+    },
+  })
+);
 app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
 app.use(

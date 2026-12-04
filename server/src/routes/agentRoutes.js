@@ -17,12 +17,21 @@ import {
   runResumeAnalysis,
 } from '../agents/identityAgent.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
+import { ALLOWED_RESUME_MIMES } from '../utils/careerLogic.js';
 import {
-  ALLOWED_RESUME_MIMES,
-  validateAgentBody,
-  validateChatRequest,
-  validateInterviewEvalRequest,
-} from '../utils/careerLogic.js';
+  chatStreamBodySchema,
+  discoverPathsBodySchema,
+  discoverQuestionBodySchema,
+  interviewEvaluateBodySchema,
+  interviewStartBodySchema,
+  learnPlanBodySchema,
+  learnProjectsBodySchema,
+  learnQuizBodySchema,
+  opportunitiesBodySchema,
+  parseWithZod,
+  roadmapBodySchema,
+  weeklyPlanBodySchema,
+} from '../utils/schemas.js';
 
 const router = express.Router();
 
@@ -66,9 +75,7 @@ router.post(
   '/discover/question',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body);
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    const { profile, qaHistory = [] } = req.body;
+    const { profile, qaHistory } = parseWithZod(discoverQuestionBodySchema, req.body);
     res.json(await runDiscoverQuestion(profile, qaHistory));
   })
 );
@@ -77,9 +84,7 @@ router.post(
   '/discover/paths',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body, { requireQaHistory: true });
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    const { profile, qaHistory } = req.body;
+    const { profile, qaHistory } = parseWithZod(discoverPathsBodySchema, req.body);
     res.json(await runDiscoverPaths(profile, qaHistory));
   })
 );
@@ -88,9 +93,8 @@ router.post(
   '/roadmap',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body);
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    res.json(await runRoadmapAgent(req.body.profile));
+    const { profile } = parseWithZod(roadmapBodySchema, req.body);
+    res.json(await runRoadmapAgent(profile));
   })
 );
 
@@ -98,17 +102,17 @@ router.post(
   '/weekly-plan',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body);
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    const { profile, checkInNote = '' } = req.body;
+    const { profile, checkInNote } = parseWithZod(weeklyPlanBodySchema, req.body);
     res.json(await runWeeklyPlanAgent(profile, checkInNote));
   })
 );
 
-router.post('/chat/stream', aiLimiter, async (req, res) => {
-  const chatCheck = validateChatRequest(req.body);
-  if (!chatCheck.valid) {
-    return res.status(400).json({ error: chatCheck.error, code: 'VALIDATION_ERROR' });
+router.post('/chat/stream', aiLimiter, async (req, res, next) => {
+  let parsed;
+  try {
+    parsed = parseWithZod(chatStreamBodySchema, req.body);
+  } catch (err) {
+    return next(err);
   }
 
   res.setHeader('Content-Type', 'text/event-stream');
@@ -121,11 +125,10 @@ router.post('/chat/stream', aiLimiter, async (req, res) => {
   };
 
   try {
-    const { history = [], profile = {} } = req.body || {};
     await streamOrchestratorChat({
-      message: chatCheck.message,
-      history,
-      profile,
+      message: parsed.message,
+      history: parsed.history,
+      profile: parsed.profile,
       onEvent: sendEvent,
     });
     res.end();
@@ -140,9 +143,7 @@ router.post(
   '/learn/plan',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body);
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    const { profile, skillName = '' } = req.body;
+    const { profile, skillName } = parseWithZod(learnPlanBodySchema, req.body);
     res.json(await runLearnPlan(profile, skillName));
   })
 );
@@ -151,9 +152,7 @@ router.post(
   '/learn/quiz',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body, { requireSkillName: true });
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    const { profile, skillName } = req.body;
+    const { profile, skillName } = parseWithZod(learnQuizBodySchema, req.body);
     res.json(await runLearnQuiz(profile, skillName));
   })
 );
@@ -162,9 +161,8 @@ router.post(
   '/learn/projects',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body);
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    res.json(await runLearnProjects(req.body.profile));
+    const { profile } = parseWithZod(learnProjectsBodySchema, req.body);
+    res.json(await runLearnProjects(profile));
   })
 );
 
@@ -172,9 +170,7 @@ router.post(
   '/opportunities',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body);
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    const { profile, category = 'All' } = req.body;
+    const { profile, category } = parseWithZod(opportunitiesBodySchema, req.body);
     res.json(await runOpportunityAgent(profile, category));
   })
 );
@@ -195,7 +191,7 @@ router.post(
       profile = req.body.profile;
     }
 
-    const pastedText = req.body?.pastedText || '';
+    const pastedText = typeof req.body?.pastedText === 'string' ? req.body.pastedText : '';
     if (!req.file && !pastedText.trim()) {
       throw new AppError(
         'Please upload a PDF/image/text resume or paste your profile text.',
@@ -212,9 +208,8 @@ router.post(
   '/identity/interview/start',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const check = validateAgentBody(req.body);
-    if (!check.valid) throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    res.json(await runMockInterviewStart(req.body.profile));
+    const { profile } = parseWithZod(interviewStartBodySchema, req.body);
+    res.json(await runMockInterviewStart(profile));
   })
 );
 
@@ -222,9 +217,8 @@ router.post(
   '/identity/interview/evaluate',
   aiLimiter,
   asyncHandler(async (req, res) => {
-    const evalCheck = validateInterviewEvalRequest(req.body);
-    if (!evalCheck.valid) throw new AppError(evalCheck.error, 400, 'VALIDATION_ERROR');
-    res.json(await runMockInterviewEvaluate(req.body.profile || {}, evalCheck.qaList));
+    const { profile, qaList } = parseWithZod(interviewEvaluateBodySchema, req.body);
+    res.json(await runMockInterviewEvaluate(profile, qaList));
   })
 );
 

@@ -1,6 +1,6 @@
 import express from 'express';
-import { AppError, asyncHandler } from '../middleware/errorHandler.js';
-import { validateNotifyPayload } from '../utils/careerLogic.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { notifyBodySchema, parseWithZod } from '../utils/schemas.js';
 
 const router = express.Router();
 
@@ -25,11 +25,6 @@ router.get('/', (_req, res) => {
 router.post(
   '/',
   asyncHandler(async (req, res) => {
-    const check = validateNotifyPayload(req.body);
-    if (!check.valid) {
-      throw new AppError(check.error, 400, 'VALIDATION_ERROR');
-    }
-
     const {
       studentName,
       channel,
@@ -39,7 +34,7 @@ router.post(
       sourceUrl,
       reminderNote,
       webhookUrl,
-    } = check.value;
+    } = parseWithZod(notifyBodySchema, req.body);
 
     const eventPayload = {
       event: 'careeros.opportunity.reminder',

@@ -39,6 +39,19 @@ beforeEach(() => {
 });
 
 describe('CareerOS API validation, upload, profile & rate-limit security tests', () => {
+  it('sets helmet security headers and restricts CORS to allowed app origins', async () => {
+    const allowedRes = await request(app).get('/api/health').set('Origin', 'http://localhost:5173');
+    expect(allowedRes.status).toBe(200);
+    expect(allowedRes.headers['x-content-type-options']).toBe('nosniff');
+    expect(allowedRes.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+
+    const blockedRes = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://evil-attacker.example.com');
+    expect(blockedRes.status).toBe(403);
+    expect(blockedRes.body.code).toBe('CORS_FORBIDDEN');
+  });
+
   it('POST /api/notify validates input and returns n8n payload', async () => {
     const invalidRes = await request(app)
       .post('/api/notify')

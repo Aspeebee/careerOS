@@ -1,25 +1,19 @@
 import express from 'express';
-import { AppError } from '../middleware/errorHandler.js';
 import { getStoredProfile, saveStoredProfile } from '../storage/profileStore.js';
-import { validateProfileId } from '../utils/careerLogic.js';
+import { parseWithZod, profileIdSchema, profileUpdateBodySchema } from '../utils/schemas.js';
 
 const router = express.Router();
 
 router.get('/:id', (req, res) => {
-  const idCheck = validateProfileId(req.params.id);
-  if (!idCheck.valid) {
-    throw new AppError(idCheck.error, 400, 'INVALID_PROFILE_ID');
-  }
-  const profile = getStoredProfile(idCheck.value);
+  const id = parseWithZod(profileIdSchema, req.params.id);
+  const profile = getStoredProfile(id);
   res.json({ profile });
 });
 
 router.put('/:id', (req, res) => {
-  const idCheck = validateProfileId(req.params.id);
-  if (!idCheck.valid) {
-    throw new AppError(idCheck.error, 400, 'INVALID_PROFILE_ID');
-  }
-  const saved = saveStoredProfile(idCheck.value, req.body?.profile || {});
+  const id = parseWithZod(profileIdSchema, req.params.id);
+  const { profile } = parseWithZod(profileUpdateBodySchema, req.body);
+  const saved = saveStoredProfile(id, profile);
   res.json({ ok: true, profile: saved });
 });
 
