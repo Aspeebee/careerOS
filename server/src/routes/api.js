@@ -14,6 +14,8 @@ import {
 import { getStoredProfile, saveStoredProfile } from '../storage/profileStore.js';
 import { GEMINI_MODEL, hasGeminiKey } from '../config/gemini.js';
 import {
+  ALLOWED_RESUME_MIMES,
+  validateAgentBody,
   validateChatRequest,
   validateInterviewEvalRequest,
   validateNotifyPayload,
@@ -24,7 +26,30 @@ const router = express.Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const mime = String(file?.mimetype || '').toLowerCase();
+    if (!ALLOWED_RESUME_MIMES.has(mime)) {
+      const err = new Error('Unsupported file type. Upload a PDF, PNG, JPG, WEBP, or TXT resume.');
+      err.statusCode = 400;
+      return cb(err);
+    }
+    cb(null, true);
+  },
 });
+
+const uploadResume = (req, res, next) => {
+  upload.single('resume')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({
+        error: 'Resume file exceeds the 5 MB size limit.',
+      });
+    }
+    return res.status(err.statusCode || 400).json({
+      error: err.message || 'Invalid resume upload.',
+    });
+  });
+};
 
 const aiLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -47,8 +72,10 @@ router.get('/health', (_req, res) => {
 });
 
 router.post('/agents/discover/question', aiLimiter, async (req, res) => {
+  const check = validateAgentBody(req.body);
+  if (!check.valid) return res.status(400).json({ error: check.error });
   try {
-    const { profile = {}, qaHistory = [] } = req.body || {};
+    const { profile, qaHistory = [] } = req.body;
     const result = await runDiscoverQuestion(profile, qaHistory);
     res.json(result);
   } catch (err) {
@@ -58,8 +85,10 @@ router.post('/agents/discover/question', aiLimiter, async (req, res) => {
 });
 
 router.post('/agents/discover/paths', aiLimiter, async (req, res) => {
+  const check = validateAgentBody(req.body, { requireQaHistory: true });
+  if (!check.valid) return res.status(400).json({ error: check.error });
   try {
-    const { profile = {}, qaHistory = [] } = req.body || {};
+    const { profile, qaHistory } = req.body;
     const result = await runDiscoverPaths(profile, qaHistory);
     res.json(result);
   } catch (err) {
@@ -69,8 +98,10 @@ router.post('/agents/discover/paths', aiLimiter, async (req, res) => {
 });
 
 router.post('/agents/roadmap', aiLimiter, async (req, res) => {
+  const check = validateAgentBody(req.body);
+  if (!check.valid) return res.status(400).json({ error: check.error });
   try {
-    const { profile = {} } = req.body || {};
+    const { profile } = req.body;
     const result = await runRoadmapAgent(profile);
     res.json(result);
   } catch (err) {
@@ -160,8 +191,10 @@ router.post('/agents/learn/plan', aiLimiter, async (req, res) => {
 });
 
 router.post('/agents/learn/quiz', aiLimiter, async (req, res) => {
+  const check = validateAgentBody(req.body, { requireSkillName: true });
+  if (!check.valid) return res.status(400).json({ error: check.error });
   try {
-    const { profile = {}, skillName = '' } = req.body || {};
+    const { profile, skillName } = req.body;
     const result = await runLearnQuiz(profile, skillName);
     res.json(result);
   } catch (err) {
@@ -171,8 +204,10 @@ router.post('/agents/learn/quiz', aiLimiter, async (req, res) => {
 });
 
 router.post('/agents/learn/projects', aiLimiter, async (req, res) => {
+  const check = validateAgentBody(req.body);
+  if (!check.valid) return res.status(400).json({ error: check.error });
   try {
-    const { profile = {} } = req.body || {};
+    const { profile } = req.body;
     const result = await runLearnProjects(profile);
     res.json(result);
   } catch (err) {
@@ -183,8 +218,10 @@ router.post('/agents/learn/projects', aiLimiter, async (req, res) => {
 
 // Stage 5: Opportunity Agent (Google Search Grounding + Fallback)
 router.post('/agents/opportunities', aiLimiter, async (req, res) => {
+  const check = validateAgentBody(req.body);
+  if (!check.valid) return res.status(400).json({ error: check.error });
   try {
-    const { profile = {}, category = 'All' } = req.body || {};
+    const { profile, category = 'All' } = req.body;
     const result = await runOpportunityAgent(profile, category);
     res.json(result);
   } catch (err) {
@@ -270,7 +307,7 @@ router.post('/notify', async (req, res) => {
 });
 
 // Stage 6: Identity Agent (Multimodal Resume + 5-Question Mock Interview)
-router.post('/agents/identity/resume', aiLimiter, upload.single('resume'), async (req, res) => {
+router.post('/agents/identity/resume', aiLimiter, uploadResume, async (req, res) => {
   try {
     let profile = {};
     if (typeof req.body?.profile === 'string') {

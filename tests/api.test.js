@@ -1,18 +1,31 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import request from 'supertest';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockInteractionsCreate = vi.fn();
 
 let app;
 let setGeminiClient;
+let tempDataDir;
 
 beforeAll(async () => {
+  tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'careeros-test-'));
   process.env.VERCEL = '1';
+  process.env.CAREEROS_DATA_DIR = tempDataDir;
   process.env.GEMINI_API_KEY = 'mock-test-key';
   const geminiMod = await import('../server/src/config/gemini.js');
   setGeminiClient = geminiMod.setGeminiClient;
   const appMod = await import('../server/src/index.js');
   app = appMod.default;
+});
+
+afterAll(() => {
+  delete process.env.CAREEROS_DATA_DIR;
+  if (tempDataDir && fs.existsSync(tempDataDir)) {
+    fs.rmSync(tempDataDir, { recursive: true, force: true });
+  }
 });
 
 beforeEach(() => {
@@ -359,9 +372,15 @@ describe('CareerOS API route tests (Gemini mocked)', () => {
     expect(okRes.body.data.readinessBadge).toBe('Interview Ready');
   });
 
-  it('PUT & GET /api/profile/:id validates id and persists profile round-trip', async () => {
+  it('PUT & GET /api/profile/:id validates id, rejects traversal, and persists in temp dir', async () => {
     const badRes = await request(app).put('/api/profile/bad$id!').send({ profile: {} });
     expect(badRes.status).toBe(400);
+
+    const traversalEncoded = await request(app).get('/api/profile/..%2F..%2Fetc%2Fpasswd');
+    expect(traversalEncoded.status).toBe(400);
+
+    const traversalDots = await request(app).get('/api/profile/..');
+    expect(traversalDots.status).toBe(400);
 
     const saveRes = await request(app)
       .put('/api/profile/test-ananya')
@@ -372,5 +391,87 @@ describe('CareerOS API route tests (Gemini mocked)', () => {
     const getRes = await request(app).get('/api/profile/test-ananya');
     expect(getRes.status).toBe(200);
     expect(getRes.body.profile.name).toBe('Ananya');
+    expect(fs.existsSync(path.join(tempDataDir, 'profiles.json'))).toBe(true);
+  });
+
+  it('returns 400 for missing or malformed profile/body across agent routes', async () => {
+    const discoverQEmpty = await request(app).post('/api/agents/discover/question').send({});
+    expect(discoverQEmpty.status).toBe(400);
+
+    const discoverQNull = await request(app)
+      .post('/api/agents/discover/question')
+      .send({ profile: null });
+    expect(discoverQNull.status).toBe(400);
+
+    const discoverPathsNoQa = await request(app)
+      .post('/api/agents/discover/paths')
+      .send({ profile: { name: 'Ananya' } });
+    expect(discoverPathsNoQa.status).toBe(400);
+
+    const roadmapBad = await request(app)
+      .post('/api/agents/roadmap')
+      .send({ profile: 'not-an-object' });
+    expect(roadmapBad.status).toBe(400);
+
+    const quizMissingSkill = await request(app)
+      .post('/api/agents/learn/quiz')
+      .send({ profile: { name: 'Ananya' } });
+    expect(quizMissingSkill.status).toBe(400);
+
+    const oppMalformed = await request(app)
+      .post('/api/agents/opportunities')
+      .send({ profile: [] });
+    expect(oppMalformed.status).toBe(400);
+  });
+
+  it('resume upload rejects unsupported file types and files over 5 MB', async () => {
+    const badTypeRes = await request(app)
+      .post('/api/agents/identity/resume')
+      .attach('resume', Buffer.from('MZ-binary-content'), {
+        filename: 'malware.exe',
+        contentType: 'application/x-msdownload',
+      });
+    expect(badTypeRes.status).toBe(400);
+    expect(badTypeRes.body.error).toContain('Unsupported file type');
+
+    const oversizedBuffer = Buffer.alloc(5 * 1024 * 1024 + 1024, 'a');
+    const tooLargeRes = await request(app)
+      .post('/api/agents/identity/resume')
+      .attach('resume', oversizedBuffer, {
+        filename: 'huge.pdf',
+        contentType: 'application/pdf',
+      });
+    expect(tooLargeRes.status).toBe(413);
+    expect(tooLargeRes.body.error).toContain('5 MB');
+  });
+
+  it('returns 429 when AI rate limit (35 req/min) is exceeded', async () => {
+    mockInteractionsCreate.mockResolvedValue({
+      id: 'int-rl',
+      output_text: JSON.stringify({
+        questionNumber: 1,
+        question: 'Q?',
+        helperTip: 'Tip',
+        placeholder: 'Type...',
+        quickOptions: ['A', 'B', 'C', 'D'],
+        extractedSignal: '',
+      }),
+    });
+
+    const testIp = '198.51.100.77';
+    for (let i = 0; i < 35; i++) {
+      const okRes = await request(app)
+        .post('/api/agents/discover/question')
+        .set('X-Forwarded-For', testIp)
+        .send({ profile: { name: 'Ananya' }, qaHistory: [] });
+      expect(okRes.status).toBe(200);
+    }
+
+    const limitedRes = await request(app)
+      .post('/api/agents/discover/question')
+      .set('X-Forwarded-For', testIp)
+      .send({ profile: { name: 'Ananya' }, qaHistory: [] });
+    expect(limitedRes.status).toBe(429);
+    expect(limitedRes.body.error).toContain('Too many AI requests');
   });
 });

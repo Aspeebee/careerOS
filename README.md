@@ -115,21 +115,31 @@ Open `http://localhost:5173`. Click **JUDGE MODE** in the top bar for an instant
 
 ## 9. Testing
 
-CareerOS includes automated unit tests and Express API route tests (with the Gemini SDK mocked so tests run fast and deterministically without an API key or network calls):
+CareerOS includes **32 automated tests** (17 unit tests + 15 Express API route tests with the Gemini SDK mocked so tests run fast and deterministically without an API key or network calls), plus a GitHub Actions CI workflow (`.github/workflows/ci.yml`) that runs `npm ci`, `npm test`, and `npm run build`:
 
 ```bash
-# Run all 29 unit + mocked API route tests
+# Run all 32 unit + mocked API route tests
 npm test
+
+# Run tests with V8 coverage report
+npm run test:coverage
 ```
 
 What is covered:
-- **Unit tests (`tests/careerLogic.test.js`)**:
+- **Unit tests (`tests/careerLogic.test.js` — 17 tests)**:
   - **Next Best Step rules**: Progression across all 6 CareerOS stages (`discover` → `roadmap` → `learn` → `opportunities` → `identity` → `dashboard`).
   - **Roadmap progress calculation**: Percentage rounding, deduplication, unknown ID filtering, and 0% / 100% bounds.
   - **Weekly-plan adaptation**: Week increments on check-in notes, completed-task tracking, and English/Hindi/Telugu theme localization.
   - **Input validation**: Profile ID sanitization, chat message bounds, `/api/notify` date/webhook validation, and mock interview payload checks.
-- **API route tests (`tests/api.test.js`)**:
-  - Exercises `/api/health`, `/api/agents/discover/*`, `/api/agents/roadmap`, `/api/agents/weekly-plan`, `/api/agents/chat/stream` (SSE), `/api/agents/learn/quiz`, `/api/agents/opportunities` (Google Search grounding tool + URLs), `/api/notify`, `/api/agents/identity/*`, and `/api/profile/:id` with Gemini mocked—including transient-error retry and double-failure fallback behavior.
+- **API route tests (`tests/api.test.js` — 15 tests)**:
+  - Exercises `/api/health`, `/api/agents/discover/*`, `/api/agents/roadmap`, `/api/agents/weekly-plan`, `/api/agents/chat/stream` (SSE), `/api/agents/learn/quiz`, `/api/agents/opportunities` (Google Search grounding tool + URLs), `/api/notify`, `/api/agents/identity/*`, and `/api/profile/:id` (isolated temp directory so `server/data` stays clean) with Gemini mocked.
+  - Verifies transient-error retry, double-failure fallback behavior, `400` validation on missing/malformed payloads across agent routes, path-traversal rejection on `/api/profile/:id`, `400`/`413` rejections on invalid or >5 MB resume uploads, and `429` rate limiting after 35 AI requests/minute.
+
+### Observed Coverage (`npm run test:coverage`)
+- **Overall (`server/src/`)**: `59.82%` Statements · `58.51%` Functions · `60.03%` Lines
+- **`utils/careerLogic.js`**: `96.51%` Statements · `100%` Functions · `96.42%` Lines
+- **`storage/profileStore.js`**: `81.48%` Statements · `100%` Functions · `81.48%` Lines
+- **`routes/api.js`**: `71.26%` Statements · `80.95%` Functions · `70.65%` Lines
 
 ---
 

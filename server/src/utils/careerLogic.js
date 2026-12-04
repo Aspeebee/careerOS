@@ -244,6 +244,37 @@ export function validateNotifyPayload(body = {}) {
   };
 }
 
+export const ALLOWED_RESUME_MIMES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'text/plain',
+]);
+
+export function validateAgentBody(
+  body,
+  { requireQaHistory = false, requireSkillName = false } = {}
+) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { valid: false, error: 'Request body must be a JSON object.' };
+  }
+  const { profile, qaHistory, skillName } = body;
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+    return { valid: false, error: 'profile object is required.' };
+  }
+  if (qaHistory !== undefined && !Array.isArray(qaHistory)) {
+    return { valid: false, error: 'qaHistory must be an array.' };
+  }
+  if (requireQaHistory && (!Array.isArray(qaHistory) || qaHistory.length === 0)) {
+    return { valid: false, error: 'qaHistory must be a non-empty array.' };
+  }
+  if (requireSkillName && (typeof skillName !== 'string' || !skillName.trim())) {
+    return { valid: false, error: 'skillName must be a non-empty string.' };
+  }
+  return { valid: true, profile };
+}
+
 export function validateInterviewEvalRequest(body = {}) {
   const qaList = body?.qaList;
   if (!Array.isArray(qaList) || qaList.length === 0) {

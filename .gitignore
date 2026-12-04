@@ -11,6 +11,7 @@ server/.env
 # Build outputs
 client/dist/
 dist/
+coverage/
 
 # Runtime data
 server/data/profiles.json

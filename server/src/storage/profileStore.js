@@ -1,27 +1,40 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = process.env.VERCEL
-  ? '/tmp/careeros-data'
-  : path.resolve(__dirname, '../../data');
-const PROFILES_FILE = path.join(DATA_DIR, 'profiles.json');
+
+export function getDataDir() {
+  if (process.env.CAREEROS_DATA_DIR) {
+    return process.env.CAREEROS_DATA_DIR;
+  }
+  if (process.env.VERCEL) {
+    return path.join(os.tmpdir(), 'careeros-data');
+  }
+  return path.resolve(__dirname, '../../data');
+}
+
+function getProfilesFile() {
+  return path.join(getDataDir(), 'profiles.json');
+}
 
 function ensureStore() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const dir = getDataDir();
+  const file = getProfilesFile();
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
-  if (!fs.existsSync(PROFILES_FILE)) {
-    fs.writeFileSync(PROFILES_FILE, JSON.stringify({}, null, 2), 'utf8');
+  if (!fs.existsSync(file)) {
+    fs.writeFileSync(file, JSON.stringify({}, null, 2), 'utf8');
   }
 }
 
 function readAllProfiles() {
   ensureStore();
   try {
-    const raw = fs.readFileSync(PROFILES_FILE, 'utf8');
+    const raw = fs.readFileSync(getProfilesFile(), 'utf8');
     return JSON.parse(raw || '{}');
   } catch {
     return {};
@@ -42,6 +55,6 @@ export function saveStoredProfile(id = 'local-student', profileData = {}) {
   };
   all[id] = updated;
   ensureStore();
-  fs.writeFileSync(PROFILES_FILE, JSON.stringify(all, null, 2), 'utf8');
+  fs.writeFileSync(getProfilesFile(), JSON.stringify(all, null, 2), 'utf8');
   return updated;
 }
