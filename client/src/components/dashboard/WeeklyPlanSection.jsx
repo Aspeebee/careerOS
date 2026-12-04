@@ -103,7 +103,7 @@ export default function WeeklyPlanSection({ weeklyPlan, whyOpen, onToggleWhy, on
                   <p
                     className={`mt-1.5 text-sm font-semibold ${
                       task.completed
-                        ? 'text-slate-500 line-through dark:text-slate-400'
+                        ? 'text-slate-600 line-through dark:text-slate-300'
                         : 'text-slate-900 dark:text-white'
                     }`}
                   >

@@ -32,7 +32,7 @@ export default function RoadmapMilestoneCard({
             <span
               className={`text-sm font-semibold ${
                 done
-                  ? 'text-slate-500 line-through dark:text-slate-400'
+                  ? 'text-slate-600 line-through dark:text-slate-300'
                   : 'text-slate-900 dark:text-white'
               }`}
             >

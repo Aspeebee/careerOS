@@ -53,9 +53,9 @@ export default function LandingView({ onStartOnboarding, onActivateJudgeMode }) 
             <Sparkles className="h-3.5 w-3.5" />
             Multi-Agent AI Career Companion • No Login Required
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
             From “I have no idea what to choose after Class 10” to a clear, weekly action plan.
-          </h1>
+          </h2>
           <p className="text-sm leading-relaxed text-indigo-100 sm:text-base">
             CareerOS remembers your interests, language (English / Hindi / Telugu), stage (Class 10
             or College), skills, and milestones—routing every question to 5 specialized Gemini

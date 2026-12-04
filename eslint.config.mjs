@@ -24,7 +24,7 @@ export default [
     },
   },
   {
-    files: ['client/**/*.{js,jsx}'],
+    files: ['client/**/*.{js,jsx}', 'tests/**/*.jsx'],
     plugins: {
       react: reactPlugin,
       'react-hooks': reactHooks,
@@ -38,6 +38,7 @@ export default [
       },
       globals: {
         ...globals.browser,
+        ...globals.node,
       },
     },
     settings: {

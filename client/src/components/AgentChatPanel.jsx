@@ -67,7 +67,7 @@ export default function AgentChatPanel({
   }, [profile.id, profile.name]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   }, [messages, streaming]);
 
   const handleSend = async (explicitText) => {
